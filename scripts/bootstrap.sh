@@ -23,7 +23,8 @@ for d in \
   jellyfin/config jellyfin/cache shoko seerr sonarr radarr prowlarr bazarr qbittorrent \
   tubearchivist/cache tubearchivist/redis tubearchivist/es kavita \
   pingvin-share-x/data pingvin-share-x/images tdarr/server tdarr/configs tdarr/logs tdarr/transcode \
-  vaultwarden dockge homepage/config copyparty/config uptime-kuma prometheus grafana n8n ntfy/cache ntfy/config; do
+  vaultwarden dockge homepage/config copyparty/config uptime-kuma prometheus grafana n8n ntfy/cache ntfy/config \
+  vocechat/data amphitheatre/data amphitheatre/valkey homebrewery/mongo; do
   mkdir -p "$ROOT/appdata/$d"
 done
 
@@ -61,6 +62,8 @@ replacements = {
     'TDARR_ADMIN_PASSWORD': secrets.token_urlsafe(32),
     'GRAFANA_ADMIN_PASSWORD': secrets.token_urlsafe(32),
     'N8N_ENCRYPTION_KEY': secrets.token_hex(32),
+    'SESSION_SECRET': secrets.token_hex(32),
+    'LIVEKIT_API_SECRET': secrets.token_hex(32),
 }
 placeholders = {
     'PUID': 'AUTO', 'PGID': 'AUTO',
@@ -69,6 +72,8 @@ placeholders = {
     'TDARR_ADMIN_PASSWORD': 'CHANGE_ME_TDARR_ADMIN_PASSWORD',
     'GRAFANA_ADMIN_PASSWORD': 'CHANGE_ME_GRAFANA_PASSWORD',
     'N8N_ENCRYPTION_KEY': 'CHANGE_ME_N8N_ENCRYPTION_KEY',
+    'SESSION_SECRET': 'CHANGE_ME_SESSION_SECRET',
+    'LIVEKIT_API_SECRET': 'CHANGE_ME_LIVEKIT_API_SECRET',
 }
 for env in (root / 'compose').glob('*/.env'):
     lines = env.read_text().splitlines()

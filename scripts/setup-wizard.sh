@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROJECTS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation)
+PROJECTS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation vocechat amphitheatre homebrewery)
 DESCRIPTIONS=(
   "Jellyfin + Shoko + Seerr. Shokofin is installed as a Jellyfin plugin."
   "Sonarr, Radarr, Prowlarr, Bazarr, Gluetun and qBittorrent. VPN credentials are mandatory before starting."
@@ -15,6 +15,9 @@ DESCRIPTIONS=(
   "Dockge and Homepage. Dockge has Docker-socket control; keep it private."
   "Uptime Kuma, Prometheus, Grafana, Node Exporter, cAdvisor and optional NVIDIA DCGM metrics."
   "n8n workflows and ntfy notifications. Protect the encryption key and notification policies."
+  "VoceChat lightweight persistent private chat; free community edition is limited to 20 members."
+  "Amphitheatre temporary rooms with text, voice, camera and screen sharing; LAN-first deployment."
+  "The Homebrewery D&D document editor; fetches pinned upstream source and builds a local image with MongoDB."
 )
 if [[ ! -t 0 ]]; then echo "Run this wizard in an interactive terminal." >&2; exit 2; fi
 command -v docker >/dev/null 2>&1 || { echo "Install Docker Engine first." >&2; exit 1; }
@@ -34,16 +37,20 @@ echo '  1) Media server        (media, books, youtube)'
 echo '  2) Media automation   (media, downloads)'
 echo '  3) Personal cloud     (books, immich, file-sharing, file-server, security)'
 echo '  4) Administration     (management, monitoring, automation)'
-echo '  5) Full homelab       (all projects)'
-echo '  6) Custom selection'
-read -r -p 'Choose a preset [1-6]: ' preset
+echo '  5) Movie night        (media, vocechat, amphitheatre)'
+echo '  6) D&D creative       (homebrewery, books)'
+echo '  7) Full homelab       (all projects)'
+echo '  8) Custom selection'
+read -r -p 'Choose a preset [1-8]: ' preset
 case "$preset" in
   1) selected=(media books youtube);;
   2) selected=(media downloads);;
   3) selected=(books immich file-sharing file-server security);;
   4) selected=(management monitoring automation);;
-  5) selected=("${PROJECTS[@]}");;
-  6)
+  5) selected=(media vocechat amphitheatre);;
+  6) selected=(homebrewery books);;
+  7) selected=("${PROJECTS[@]}");;
+  8)
     for i in "${!PROJECTS[@]}"; do printf '  %2d) %-14s %s\n' "$((i+1))" "${PROJECTS[$i]}" "${DESCRIPTIONS[$i]}"; done
     read -r -p 'Enter project numbers separated by spaces (e.g. 1 4 10): ' picks
     read -r -a pick_array <<< "$picks"
@@ -73,6 +80,16 @@ fi
 if [[ " ${selected[*]} " == *' security '* ]]; then echo 'SECURITY: Vaultwarden is private-only by default. Set up HTTPS/private access before using Bitwarden clients.'; fi
 if [[ " ${selected[*]} " == *' management '* ]]; then echo 'SECURITY: Dockge mounts the Docker socket; treat it as host root access.'; fi
 if [[ " ${selected[*]} " == *' tdarr '* ]]; then echo 'SAFETY: Tdarr source media is read-only and output goes to data/tdarr-staging. Test before promoting files.'; fi
+if [[ " ${selected[*]} " == *' vocechat '* ]]; then echo 'VoceChat free community edition is limited to 20 members. Its web port is loopback-only by default.'; fi
+if [[ " ${selected[*]} " == *' amphitheatre '* ]]; then echo 'Amphitheatre local mode needs TCP 3001, 7880, 7881 and UDP 7882 reachable from clients. Set AMPHITHEATRE_BIND_IP to the server LAN IP for LAN access.'; fi
+if [[ " ${selected[*]} " == *' homebrewery '* && ! -f "$ROOT/sources/homebrewery/Dockerfile" ]]; then
+  read -r -p 'Fetch the pinned Homebrewery source now? [Y/n] ' answer
+  if [[ "$answer" =~ ^[Nn]$ ]]; then
+    echo 'Homebrewery was selected but its source is required; rerun the wizard after fetching it.' >&2
+    exit 2
+  fi
+  "$ROOT/scripts/install-homebrewery.sh"
+fi
 
 read -r -p '\nRun bootstrap to generate directories, .env files, secrets and networks? [Y/n] ' answer
 if [[ ! "$answer" =~ ^[Nn]$ ]]; then "$ROOT/scripts/bootstrap.sh"; fi

@@ -2,7 +2,15 @@
 
 ## Included in this repository
 
-Jellyfin, Shoko, Seerr, Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent, Tube Archivist, Redis, Elasticsearch, Kavita, Immich (official upstream bundle), Pingvin Share X, Copyparty, Tdarr, Vaultwarden, Dockge, Homepage, Uptime Kuma, Prometheus, Grafana, Node Exporter, cAdvisor, NVIDIA DCGM Exporter, n8n and ntfy.
+Jellyfin, Shoko, Seerr, Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent, Tube Archivist, Redis, Elasticsearch, Kavita, Immich (official upstream bundle), Pingvin Share X, Copyparty, Tdarr, Vaultwarden, Dockge, Homepage, Uptime Kuma, Prometheus, Grafana, Node Exporter, cAdvisor, NVIDIA DCGM Exporter, n8n, ntfy, VoceChat, Amphitheatre (with LiveKit and Valkey), and Homebrewery (with MongoDB).
+
+## Communication and creative tools
+
+| Application | Role | Notes |
+|---|---|---|
+| VoceChat | Persistent small-group text chat | Official Docker image; free community edition is limited to 20 members. |
+| Amphitheatre | Temporary rooms for movie nights and hangouts | Text, voice, camera and screen sharing. This repository includes a LAN-first setup; internet-facing use requires HTTPS, DNS and the upstream reverse-proxy guide. |
+| Homebrewery | D&D homebrew document editor | Builds the upstream application locally from a pinned Git commit; MongoDB stores its data. MongoDB 8 requires a CPU with AVX support. |
 
 ## Optional future additions
 

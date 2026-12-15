@@ -15,6 +15,7 @@ Projects are independently deployed under `compose/<project>/compose.yaml`. Thei
 | `security` | Vaultwarden |
 | `automation` | n8n, ntfy |
 | `observability` | Selected app containers, Prometheus, exporters, Grafana and Uptime Kuma |
+| `communication` | VoceChat and Amphitheatre (separate project networks by default) |
 
 Services attach to `observability` when they need to be reachable by monitoring tools. This is a deliberately shared metrics/control plane; do not attach databases or administrative endpoints to unrelated networks without reason.
 
@@ -27,6 +28,8 @@ Services attach to `observability` when they need to be reachable by monitoring 
 - `data/photos/`: Immich uploads.
 - `data/youtube/`: Tube Archivist archive.
 - `data/tdarr-staging/`: transcoded output for inspection before promotion.
+- `appdata/vocechat/`, `appdata/amphitheatre/`: persistent chat and room data.
+- `appdata/homebrewery/mongo/`: Homebrewery MongoDB data; include in backups.
 - `backups/`: staging and Elasticsearch snapshot repository; actual Restic repository should be on a separate disk or remote target.
 
 ## Key integration paths

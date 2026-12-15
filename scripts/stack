@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ACTION="${1:-}"; TARGET="${2:-}"
-STACKS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation)
+STACKS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation vocechat amphitheatre homebrewery)
 usage() { echo "Usage: ./homelab {up|down|restart|pull|logs|status|config} {all|${STACKS[*]}}"; exit 2; }
 [[ -n "$ACTION" && -n "$TARGET" ]] || usage
 case "$ACTION" in up|down|restart|pull|logs|status|config) ;; *) usage ;; esac
@@ -13,15 +13,21 @@ run_stack() {
     file="$ROOT/compose/immich/compose.yaml"; dir="$ROOT/compose/immich"; lock="$ROOT/locks/immich.env"
   else
     [[ -f "$file" ]] || { echo "Compose file missing: $file" >&2; return 1; }
+    if [[ "$stack" == homebrewery && ! -f "$ROOT/sources/homebrewery/Dockerfile" ]]; then
+      echo "Homebrewery source is not installed; run ./homelab install-homebrewery first." >&2
+      return 1
+    fi
   fi
   [[ -f "$dir/.env" ]] || { echo "Missing $dir/.env; run ./homelab bootstrap first." >&2; return 1; }
   local args=(--project-name "$stack" --env-file "$dir/.env")
   if [[ -f "$lock" ]]; then args+=(--env-file "$lock"); fi
   case "$ACTION" in
-    up) docker compose "${args[@]}" -f "$file" up -d ;;
+    up) docker compose "${args[@]}" -f "$file" up -d --build ;;
     down) docker compose "${args[@]}" -f "$file" down ;;
     restart) docker compose "${args[@]}" -f "$file" restart ;;
-    pull) docker compose "${args[@]}" -f "$file" pull ;;
+    pull)
+      if [[ "$stack" == homebrewery ]]; then docker compose "${args[@]}" -f "$file" pull mongodb;
+      else docker compose "${args[@]}" -f "$file" pull; fi ;;
     logs) docker compose "${args[@]}" -f "$file" logs -f --tail=200 ;;
     status) docker compose "${args[@]}" -f "$file" ps ;;
     config) docker compose "${args[@]}" -f "$file" config --quiet ;;

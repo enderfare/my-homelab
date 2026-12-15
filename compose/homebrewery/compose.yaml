@@ -1,0 +1,29 @@
+services:
+  mongodb:
+    image: ${IMAGE_HOMEBREWERY_MONGO:-mongo:8.0}
+    container_name: homebrewery-mongodb
+    restart: unless-stopped
+    volumes:
+      - ../../appdata/homebrewery/mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  homebrewery:
+    image: homelab/homebrewery:local
+    build:
+      context: ../../sources/homebrewery
+      dockerfile: Dockerfile
+    container_name: homebrewery-app
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      NODE_ENV: docker
+      MONGODB_URI: mongodb://mongodb:27017/homebrewery
+    ports:
+      - "${HOMEBREWERY_BIND_IP:-127.0.0.1}:${HOMEBREWERY_PORT:-8000}:8000"

@@ -74,7 +74,7 @@ fi
 
 # Stop known Compose project containers (works for both CLI and Dockge-created projects).
 # This briefly interrupts homelab services but makes file-level appdata copies consistent.
-PROJECTS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation)
+PROJECTS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation vocechat amphitheatre homebrewery)
 for project in "${PROJECTS[@]}"; do
   while IFS= read -r id; do
     [[ -n "$id" ]] || continue

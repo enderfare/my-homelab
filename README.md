@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/OWNER/REPOSITORY/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPOSITORY/actions/workflows/ci.yml)
 
-A modular, Linux-first Docker Compose homelab repository for media, anime, books, photos, file sharing, password management, monitoring, backups and automation. It includes a guided installer, a unified CLI, health/pre-flight checks, image digest locking, Restic backup/restore helpers and GitHub Actions validation.
+A modular, Linux-first Docker Compose homelab repository for media, anime, books, photos, file sharing, private chat, movie-night rooms, D&D homebrew authoring, password management, monitoring, backups and automation. It includes a guided installer, a unified CLI, health/pre-flight checks, image digest locking, Restic backup/restore helpers and GitHub Actions validation.
 
 > **Safety first:** this repository generates deployment templates; it does not make every application production-secure automatically. Review `.env` files, reverse-proxy settings, backups, resource use and application-specific documentation before exposing anything remotely.
 
@@ -22,8 +22,11 @@ A modular, Linux-first Docker Compose homelab repository for media, anime, books
 | `management` | Dockge, Homepage | Compose management and dashboard |
 | `monitoring` | Uptime Kuma, Prometheus, Grafana, cAdvisor, Node Exporter, optional DCGM Exporter | Availability, host/container/GPU metrics |
 | `automation` | n8n, ntfy | Workflow automation and notifications |
+| `vocechat` | VoceChat | Lightweight persistent group chat; free community edition supports up to 20 members |
+| `amphitheatre` | Amphitheatre, LiveKit, Valkey | Temporary movie-night rooms with text, voice, camera and screen sharing; LAN-first template |
+| `homebrewery` | Homebrewery, MongoDB | Self-hosted D&D homebrew editor; source is fetched at a pinned upstream commit and built locally |
 
-Shokofin is a **Jellyfin plugin**, not a separate container. Optional additions such as Nextcloud, Paperless-ngx, Ollama and Home Assistant are catalogued in `docs/SERVICE-CATALOG.md` but are not installed by default.
+Shokofin is a **Jellyfin plugin**, not a separate container. VoceChat and Amphitheatre are separate chat options: VoceChat is persistent, while Amphitheatre is designed around temporary hangout rooms. Homebrewery is independent of the media and chat services. Optional additions such as Nextcloud, Paperless-ngx, Ollama and Home Assistant are catalogued in `docs/SERVICE-CATALOG.md` but are not installed by default.
 
 ## Quick start
 
@@ -36,7 +39,7 @@ Shokofin is a **Jellyfin plugin**, not a separate container. Optional additions 
    chmod +x homelab scripts/*.sh scripts/stack
    ```
 
-3. Run the guided setup:
+3. Run the guided setup (includes Media, Movie Night and D&D presets):
 
    ```bash
    ./homelab install
@@ -58,7 +61,7 @@ Shokofin is a **Jellyfin plugin**, not a separate container. Optional additions 
    ./homelab up media
    ```
 
-The default host binding is `127.0.0.1` for web admin interfaces. Jellyfin is also localhost-only by default; change `JELLYFIN_BIND_IP` to your chosen LAN IP if LAN devices need direct access. Do not router-forward administration ports.
+For Homebrewery, the wizard fetches its pinned upstream source before deployment; `./homelab install-homebrewery` can also be run manually. The default host binding is `127.0.0.1` for web admin interfaces. Jellyfin is also localhost-only by default; change `JELLYFIN_BIND_IP` to your chosen LAN IP if LAN devices need direct access. Do not router-forward administration ports.
 
 ## CLI reference
 
@@ -105,7 +108,7 @@ The restore helper extracts into `restore-staging/`; it never blindly replaces l
 - cAdvisor is privileged and Node Exporter mounts host system paths read-only. Keep monitoring ports private.
 - `.env`, secrets, appdata (including generated Copyparty/Homepage configuration), data, Restic credentials and lock files are excluded from Git. Tracked files under `config/` are templates only.
 
-Read `docs/SECURITY.md` and `docs/REMOTE-ACCESS.md` before remote exposure.
+Read `docs/SECURITY.md` and `docs/REMOTE-ACCESS.md` before remote exposure. For local chat and movie-night setup, see `docs/MOVIE-NIGHT.md`.
 
 ## GitHub repository checks
 

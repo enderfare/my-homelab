@@ -21,3 +21,10 @@ Set `TZ` in project `.env` files to your IANA timezone. Bootstrap sets `PUID`/`P
 ## Secrets
 
 Bootstrap generates high-entropy values for supported services and writes `.env` files with mode `0600`. Keep `secrets/`, `.env` files, and Restic credentials outside version control. Copy backup password material to a separate safe location; a backup repository without its password cannot be decrypted.
+
+
+## Chat and creative applications
+
+- **VoceChat** persists group conversations. Its free community edition is limited to 20 members. It binds to loopback by default; set `VOCECHAT_BIND_IP` to the server's LAN IP for local-network clients.
+- **Amphitheatre** provides temporary rooms with text, voice, camera and screen sharing. The included profile is for LAN/local testing without a public reverse proxy. Set `AMPHITHEATRE_BIND_IP` to the server's LAN IP for other devices on the home network. LiveKit uses TCP 7880/7881 and UDP 7882; allow those ports only on the trusted LAN. The operator console on 3002 stays bound to loopback. For internet access, use the upstream HTTPS deployment guide rather than exposing this local profile.
+- **Homebrewery** is built from a pinned upstream source revision using `./homelab install-homebrewery`. The source and generated `config/docker.json` live under ignored `sources/homebrewery/`; MongoDB data lives under `appdata/homebrewery/mongo/`. Set `host` in `sources/homebrewery/config/docker.json` to the hostname and port clients will use if not accessing it as `localhost:8000`. MongoDB 8 requires AVX-capable CPUs.

@@ -6,7 +6,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = {
     'media', 'downloads', 'youtube', 'books', 'file-sharing', 'file-server',
-    'tdarr', 'security', 'management', 'monitoring', 'automation'
+    'tdarr', 'security', 'management', 'monitoring', 'automation',
+    'vocechat', 'amphitheatre', 'homebrewery'
 }
 
 class ComposeTemplateTests(unittest.TestCase):
@@ -58,6 +59,16 @@ class ComposeTemplateTests(unittest.TestCase):
         volumes = obj['services']['dockge']['volumes']
         self.assertTrue(any('../..:/opt/homelab' in str(v) for v in volumes))
         self.assertEqual(obj['services']['dockge']['environment']['DOCKGE_STACKS_DIR'], '/opt/homelab/compose')
+
+    def test_movie_chat_and_homebrewery_data_are_persisted(self):
+        voce = yaml.safe_load((ROOT/'compose/vocechat/compose.yaml').read_text())
+        amph = yaml.safe_load((ROOT/'compose/amphitheatre/compose.yaml').read_text())
+        home = yaml.safe_load((ROOT/'compose/homebrewery/compose.yaml').read_text())
+        self.assertIn('../../appdata/vocechat/data:/home/vocechat-server/data', voce['services']['vocechat']['volumes'])
+        self.assertIn('../../appdata/amphitheatre/data:/app/data', amph['services']['app']['volumes'])
+        self.assertIn('../../appdata/homebrewery/mongo:/data/db', home['services']['mongodb']['volumes'])
+        self.assertIn('127.0.0.1', str(voce['services']['vocechat']['ports']))
+        self.assertIn('127.0.0.1', str(home['services']['homebrewery']['ports']))
 
     def test_sensitive_services_default_to_loopback(self):
         targets = {

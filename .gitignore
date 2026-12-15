@@ -23,3 +23,7 @@ restore-staging/
 *.log
 .DS_Store
 Thumbs.db
+
+# Fetched upstream source (recreated by install scripts)
+sources/homebrewery/*
+!sources/homebrewery/.gitkeep

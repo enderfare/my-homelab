@@ -18,6 +18,7 @@ Usage: ./homelab COMMAND [ARGS]
   backup                 Run Restic backup (requires docs/BACKUPS.md setup)
   restore [SNAPSHOT]     Restore into a staging directory (never overwrites live data)
   install-immich         Download official Immich Compose/env files
+  install-homebrewery    Fetch pinned Homebrewery source for local image build
   publish                Create/push a GitHub repo (requires gh auth)
   wizard                 Alias for install
 HELP
@@ -33,6 +34,7 @@ HELP
   backup) exec "$ROOT/scripts/backup.sh" "$@" ;;
   restore) exec "$ROOT/scripts/restore.sh" "$@" ;;
   install-immich) exec "$ROOT/scripts/install-immich.sh" "$@" ;;
+  install-homebrewery) exec "$ROOT/scripts/install-homebrewery.sh" "$@" ;;
   publish) exec "$ROOT/scripts/publish-github.sh" "$@" ;;
   notify) exec "$ROOT/scripts/notify.sh" "$@" ;;
   *) echo "Unknown command: $cmd" >&2; exec "$0" help ;;
