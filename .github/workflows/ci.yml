@@ -1,0 +1,44 @@
+name: Validate
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Install validation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          python -m pip install --upgrade pip PyYAML
+      - name: Bash syntax
+        run: |
+          bash -n homelab
+          find scripts -type f \( -name '*.sh' -o -name stack \) -print0 | xargs -0 -r -n1 bash -n
+      - name: ShellCheck
+        run: shellcheck homelab scripts/*.sh scripts/stack
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Ensure no runtime secret files are tracked
+        run: |
+          if git ls-files | grep -E '(^|/)(\.env($|\.)|secrets/|appdata/|data/|backups/|rollback/|locks/.*\.env$|\.restic-env$)' | grep -vE '(^secrets/\.gitkeep$|\.env\.example$)'; then
+            echo 'Runtime or secret paths must not be committed.' >&2
+            exit 1
+          fi
+      - name: YAML structure
+        run: python -m unittest tests.test_compose -v
+      - name: Docker Compose validation
+        run: |
+          docker compose version
+          for d in compose/*; do
+            [ -f "$d/compose.yaml" ] || continue
+            docker compose --project-name "ci-${d##*/}" --env-file "$d/.env.example" -f "$d/compose.yaml" config --quiet
+          done

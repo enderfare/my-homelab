@@ -1,0 +1,28 @@
+# Default host ports
+
+All web interfaces bind to `127.0.0.1` by default. Change bind addresses deliberately for LAN or proxy access. Ports may be overridden in project `.env` files.
+
+| Service | Host port | Notes |
+|---|---:|---|
+| Jellyfin | 8096/tcp, 7359/udp | Set `JELLYFIN_BIND_IP` for LAN clients |
+| Shoko | 8111 | localhost |
+| Seerr | 5055 | localhost |
+| Sonarr | 8989 | localhost |
+| Radarr | 7878 | localhost |
+| Prowlarr | 9696 | localhost |
+| Bazarr | 6767 | localhost |
+| qBittorrent Web UI | 8080 | Published by Gluetun |
+| Tube Archivist | 8000 | localhost |
+| Kavita | 5000 | localhost |
+| Pingvin Share X | 3000 | localhost |
+| Copyparty | 3923 | localhost |
+| Tdarr web / server | 8265 / 8266 | localhost |
+| Vaultwarden | 8085 | localhost; HTTPS/private access required |
+| Dockge | 5001 | localhost; Docker socket admin access |
+| Homepage | 3001 | localhost |
+| Uptime Kuma | 3002 | localhost |
+| Grafana | 3003 | localhost |
+| Prometheus | 9090 | localhost |
+| n8n | 5678 | localhost |
+| ntfy | 8088 | localhost |
+| Elasticsearch / Redis | not published | Internal network only |

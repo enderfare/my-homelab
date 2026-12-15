@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  help|-h|--help) cat <<'HELP'
+Homelab Starter Kit v2
+Usage: ./homelab COMMAND [ARGS]
+
+  install | configure   Run interactive setup wizard
+  bootstrap              Generate folders, env files, secrets and networks
+  doctor                 Diagnose host prerequisites and Compose templates
+  plan                   Show projects, containers and image references
+  validate               Validate all available Compose projects
+  up|down|restart|pull|logs|status|config PROJECT|all
+  lock [PROJECT|all]     Pull images and pin their immutable RepoDigests
+  update [PROJECT|all]   Backup, refresh image digests, deploy, retain rollback locks
+  backup                 Run Restic backup (requires docs/BACKUPS.md setup)
+  restore [SNAPSHOT]     Restore into a staging directory (never overwrites live data)
+  install-immich         Download official Immich Compose/env files
+  publish                Create/push a GitHub repo (requires gh auth)
+  wizard                 Alias for install
+HELP
+    ;;
+  install|configure|wizard) exec "$ROOT/scripts/setup-wizard.sh" "$@" ;;
+  bootstrap) exec "$ROOT/scripts/bootstrap.sh" "$@" ;;
+  doctor) exec "$ROOT/scripts/doctor.sh" "$@" ;;
+  plan) exec "$ROOT/scripts/plan.sh" "$@" ;;
+  validate) exec "$ROOT/scripts/validate-compose.sh" "$@" ;;
+  up|down|restart|pull|logs|status|config) exec "$ROOT/scripts/stack" "$cmd" "${1:-}" ;;
+  lock) exec "$ROOT/scripts/lock-images.sh" "${1:-all}" ;;
+  update) exec "$ROOT/scripts/update.sh" "${1:-all}" ;;
+  backup) exec "$ROOT/scripts/backup.sh" "$@" ;;
+  restore) exec "$ROOT/scripts/restore.sh" "$@" ;;
+  install-immich) exec "$ROOT/scripts/install-immich.sh" "$@" ;;
+  publish) exec "$ROOT/scripts/publish-github.sh" "$@" ;;
+  notify) exec "$ROOT/scripts/notify.sh" "$@" ;;
+  *) echo "Unknown command: $cmd" >&2; exec "$0" help ;;
+esac

@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing required command: $1" >&2; exit 1; }; }
+need python3
+need openssl
+
+PUID_VALUE="${SUDO_UID:-$(id -u)}"
+PGID_VALUE="${SUDO_GID:-$(id -g)}"
+
+mkdir -p \
+  "$ROOT/appdata" "$ROOT/config" "$ROOT/secrets" "$ROOT/locks" \
+  "$ROOT/data/media/anime" "$ROOT/data/media/movies" "$ROOT/data/media/tv" "$ROOT/data/media/music" \
+  "$ROOT/data/downloads/incomplete" "$ROOT/data/downloads/complete" "$ROOT/data/youtube" \
+  "$ROOT/data/books/manga" "$ROOT/data/books/comics" "$ROOT/data/books/ebooks" \
+  "$ROOT/data/photos" "$ROOT/data/shared" "$ROOT/data/tdarr-staging" \
+  "$ROOT/backups/elasticsearch" "$ROOT/backups/staging" "$ROOT/rollback"
+chmod 700 "$ROOT/secrets"
+
+# Create persistent directories without changing ownership of existing data.
+for d in \
+  jellyfin/config jellyfin/cache shoko seerr sonarr radarr prowlarr bazarr qbittorrent \
+  tubearchivist/cache tubearchivist/redis tubearchivist/es kavita \
+  pingvin-share-x/data pingvin-share-x/images tdarr/server tdarr/configs tdarr/logs tdarr/transcode \
+  vaultwarden dockge homepage/config copyparty/config uptime-kuma prometheus grafana n8n ntfy/cache ntfy/config; do
+  mkdir -p "$ROOT/appdata/$d"
+done
+
+while IFS= read -r -d '' example; do
+  target="${example%.example}"
+  if [[ ! -e "$target" ]]; then
+    cp "$example" "$target"
+    chmod 600 "$target"
+    echo "Created ${target#$ROOT/}"
+  fi
+done < <(find "$ROOT/compose" -name '.env.example' -print0)
+
+# Copy tracked configuration templates to ignored appdata before applying host-specific values.
+for app in homepage copyparty; do
+  src="$ROOT/config/$app"
+  dst="$ROOT/appdata/$app/config"
+  if [[ -d "$src" ]]; then
+    while IFS= read -r -d '' template; do
+      rel="${template#"$src"/}"
+      target="$dst/$rel"
+      mkdir -p "$(dirname "$target")"
+      [[ -e "$target" ]] || cp "$template" "$target"
+    done < <(find "$src" -type f -print0)
+  fi
+done
+
+python3 - "$ROOT" "$PUID_VALUE" "$PGID_VALUE" <<'PYTHON'
+from pathlib import Path
+import secrets, sys
+root = Path(sys.argv[1])
+replacements = {
+    'PUID': sys.argv[2], 'PGID': sys.argv[3],
+    'TA_PASSWORD': secrets.token_urlsafe(32),
+    'ELASTIC_PASSWORD': secrets.token_urlsafe(32),
+    'TDARR_ADMIN_PASSWORD': secrets.token_urlsafe(32),
+    'GRAFANA_ADMIN_PASSWORD': secrets.token_urlsafe(32),
+    'N8N_ENCRYPTION_KEY': secrets.token_hex(32),
+}
+placeholders = {
+    'PUID': 'AUTO', 'PGID': 'AUTO',
+    'TA_PASSWORD': 'CHANGE_ME_TA_PASSWORD',
+    'ELASTIC_PASSWORD': 'CHANGE_ME_ELASTIC_PASSWORD',
+    'TDARR_ADMIN_PASSWORD': 'CHANGE_ME_TDARR_ADMIN_PASSWORD',
+    'GRAFANA_ADMIN_PASSWORD': 'CHANGE_ME_GRAFANA_PASSWORD',
+    'N8N_ENCRYPTION_KEY': 'CHANGE_ME_N8N_ENCRYPTION_KEY',
+}
+for env in (root / 'compose').glob('*/.env'):
+    lines = env.read_text().splitlines()
+    out = []
+    for line in lines:
+        if '=' not in line or line.lstrip().startswith('#'):
+            out.append(line); continue
+        key, value = line.split('=', 1)
+        if key in replacements and value == placeholders[key]:
+            value = replacements[key]
+        if key in ('PUID', 'PGID') and value == 'AUTO':
+            value = replacements[key]
+        out.append(f'{key}={value}')
+    env.write_text('\n'.join(out) + '\n')
+    env.chmod(0o600)
+
+# Generate a strong Copyparty admin password once; never overwrite user edits.
+config = root / 'appdata/copyparty/config/copyparty.conf'
+secret_dir = root / 'secrets'
+secret = secret_dir / 'copyparty-admin-password'
+if config.exists() and 'REPLACE_WITH_A_LONG_UNIQUE_PASSWORD' in config.read_text():
+    password = secrets.token_urlsafe(32)
+    config.write_text(config.read_text().replace('REPLACE_WITH_A_LONG_UNIQUE_PASSWORD', password))
+    config.chmod(0o600)
+    secret.write_text(password + '\n')
+    secret.chmod(0o600)
+PYTHON
+
+# Shared external networks are created once and are not removed by stack down.
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  for network in media downloads youtube books sharing files observability security automation; do
+    if ! docker network inspect "$network" >/dev/null 2>&1; then
+      docker network create "$network" >/dev/null
+      echo "Created Docker network: $network"
+    fi
+  done
+else
+  echo "Docker daemon unavailable: generated config and directories only; networks were not created."
+fi
+
+echo "Bootstrap complete. Review compose/*/.env and secrets/ before deployment."

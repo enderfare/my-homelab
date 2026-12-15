@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a reproducible problem with the starter kit
+title: "[Bug]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include the exact command and sanitized logs.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Host OS and version
+    validations:
+      required: true
+  - type: input
+    id: docker
+    attributes:
+      label: Docker Engine and Compose versions
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce

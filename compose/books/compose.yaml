@@ -1,0 +1,23 @@
+services:
+  kavita:
+    image: ${IMAGE_BOOKS_KAVITA:-jvmilazz0/kavita:latest}
+    container_name: kavita
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Madrid}
+    volumes:
+      - ../../appdata/kavita:/kavita/config
+      - ../../data/books/manga:/manga:ro
+      - ../../data/books/comics:/comics:ro
+      - ../../data/books/ebooks:/books:ro
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:5000:5000"
+    networks: [books, observability]
+
+networks:
+  books:
+    external: true
+    name: books
+  observability:
+    external: true
+    name: observability

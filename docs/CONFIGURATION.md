@@ -1,0 +1,23 @@
+# Configuration guide
+
+## Host and storage paths
+
+The default layout is rooted at the repository directory. Keep `appdata/` on SSD storage where possible. Media and archive directories can be moved to a larger mounted disk by editing the bind-mount paths in the corresponding Compose files, or by mounting the disk at `data/` before running `./homelab bootstrap`. Do not move an application's database directory while its container is running.
+
+## Bind addresses
+
+Web interfaces bind to `127.0.0.1` by default. This is intentional. For LAN-only access, set `HOST_BIND_IP` in the relevant project's `.env` to the server's LAN address. For tailnet-only direct access, you can bind selected project ports to the server's Tailscale IP instead. Alternatively, keep localhost binds and configure a carefully scoped local reverse proxy or Tailscale Serve. Avoid `0.0.0.0` unless you understand the host firewall and network exposure.
+
+Jellyfin uses the separate `JELLYFIN_BIND_IP` setting because it is commonly accessed by TVs and media clients. Set it to a specific LAN address when needed.
+
+## Homepage
+
+The setup wizard can replace `SERVER-IP` in the generated `appdata/homepage/config/services.yaml` with a LAN address or Tailscale MagicDNS name and set `HOMEPAGE_ALLOWED_HOSTS` in `compose/management/.env`. The Host header value should match how you open Homepage (including a port when one is present). The tracked files under `config/homepage/` remain unchanged templates.
+
+## Timezone and ownership
+
+Set `TZ` in project `.env` files to your IANA timezone. Bootstrap sets `PUID`/`PGID` from the invoking user or sudo user for LinuxServer and other compatible images. Some images use their own user model; check upstream documentation before changing ownership recursively.
+
+## Secrets
+
+Bootstrap generates high-entropy values for supported services and writes `.env` files with mode `0600`. Keep `secrets/`, `.env` files, and Restic credentials outside version control. Copy backup password material to a separate safe location; a backup repository without its password cannot be decrypted.

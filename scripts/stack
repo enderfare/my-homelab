@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ACTION="${1:-}"; TARGET="${2:-}"
+STACKS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation)
+usage() { echo "Usage: ./homelab {up|down|restart|pull|logs|status|config} {all|${STACKS[*]}}"; exit 2; }
+[[ -n "$ACTION" && -n "$TARGET" ]] || usage
+case "$ACTION" in up|down|restart|pull|logs|status|config) ;; *) usage ;; esac
+run_stack() {
+  local stack="$1" dir="$ROOT/compose/$1" file="$ROOT/compose/$1/compose.yaml" lock="$ROOT/locks/$1.env"
+  if [[ "$stack" == immich ]]; then
+    [[ -f "$ROOT/compose/immich/compose.yaml" ]] || { echo "Immich not installed; run ./homelab install-immich." >&2; return 1; }
+    file="$ROOT/compose/immich/compose.yaml"; dir="$ROOT/compose/immich"; lock="$ROOT/locks/immich.env"
+  else
+    [[ -f "$file" ]] || { echo "Compose file missing: $file" >&2; return 1; }
+  fi
+  [[ -f "$dir/.env" ]] || { echo "Missing $dir/.env; run ./homelab bootstrap first." >&2; return 1; }
+  local args=(--project-name "$stack" --env-file "$dir/.env")
+  if [[ -f "$lock" ]]; then args+=(--env-file "$lock"); fi
+  case "$ACTION" in
+    up) docker compose "${args[@]}" -f "$file" up -d ;;
+    down) docker compose "${args[@]}" -f "$file" down ;;
+    restart) docker compose "${args[@]}" -f "$file" restart ;;
+    pull) docker compose "${args[@]}" -f "$file" pull ;;
+    logs) docker compose "${args[@]}" -f "$file" logs -f --tail=200 ;;
+    status) docker compose "${args[@]}" -f "$file" ps ;;
+    config) docker compose "${args[@]}" -f "$file" config --quiet ;;
+  esac
+}
+if [[ "$TARGET" == all ]]; then
+  if [[ "$ACTION" == down ]]; then
+    for ((i=${#STACKS[@]}-1; i>=0; i--)); do
+      [[ "${STACKS[$i]}" == immich && ! -f "$ROOT/compose/immich/compose.yaml" ]] && continue
+      run_stack "${STACKS[$i]}"
+    done
+  else
+    for stack in "${STACKS[@]}"; do
+      [[ "$stack" == immich && ! -f "$ROOT/compose/immich/compose.yaml" ]] && continue
+      run_stack "$stack"
+    done
+  fi
+else
+  found=0
+  for stack in "${STACKS[@]}"; do
+    if [[ "$TARGET" == "$stack" ]]; then found=1; run_stack "$stack"; break; fi
+  done
+  [[ "$found" == 1 ]] || usage
+fi

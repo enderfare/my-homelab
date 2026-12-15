@@ -1,0 +1,42 @@
+# Architecture
+
+## Compose projects
+
+Projects are independently deployed under `compose/<project>/compose.yaml`. Their data lives under `appdata/` and user libraries under `data/`. The repository uses named external bridge networks created by `scripts/bootstrap.sh`:
+
+| Network | Intended members |
+|---|---|
+| `media` | Jellyfin, Shoko, Seerr, Sonarr, Radarr, Bazarr, Tdarr |
+| `downloads` | Sonarr, Radarr, Prowlarr, Gluetun; qBittorrent shares Gluetun network namespace |
+| `youtube` | Tube Archivist, Redis, Elasticsearch |
+| `books` | Kavita |
+| `sharing` | Pingvin Share X |
+| `files` | Copyparty |
+| `security` | Vaultwarden |
+| `automation` | n8n, ntfy |
+| `observability` | Selected app containers, Prometheus, exporters, Grafana and Uptime Kuma |
+
+Services attach to `observability` when they need to be reachable by monitoring tools. This is a deliberately shared metrics/control plane; do not attach databases or administrative endpoints to unrelated networks without reason.
+
+## Storage
+
+- `appdata/`: application state, databases, caches and generated runtime configuration (SSD recommended). `config/` contains tracked, non-secret templates only.
+- `data/media/`: anime, movies, TV and music.
+- `data/downloads/`: incomplete and completed downloads. Keep download and library folders on the same filesystem if hardlinks are desired.
+- `data/books/`: manga, comics and ebooks.
+- `data/photos/`: Immich uploads.
+- `data/youtube/`: Tube Archivist archive.
+- `data/tdarr-staging/`: transcoded output for inspection before promotion.
+- `backups/`: staging and Elasticsearch snapshot repository; actual Restic repository should be on a separate disk or remote target.
+
+## Key integration paths
+
+- Jellyfin and Shoko see the same media root as `/media`.
+- Sonarr/Radarr/qBittorrent use `/data` so download and library paths are consistent.
+- Tdarr source `/media` is read-only; output is `/staging`.
+- Kavita sees `/manga`, `/comics` and `/books` read-only.
+- qBittorrent runs with `network_mode: service:gluetun`; configure its download client in Sonarr/Radarr using host `gluetun` and port `8080`.
+
+## Resource notes
+
+Elasticsearch is memory hungry; configure its heap relative to total RAM and set `vm.max_map_count=262144`. Immich includes its own database/cache/ML services. NVIDIA GPU should be assigned only to selected media/ML workers; simultaneous Jellyfin, Tdarr and Immich workloads can compete for VRAM.

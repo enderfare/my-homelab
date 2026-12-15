@@ -1,0 +1,41 @@
+services:
+  n8n:
+    image: ${IMAGE_AUTOMATION_N8N:-docker.n8n.io/n8nio/n8n:latest}
+    container_name: n8n
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Madrid}
+      GENERIC_TIMEZONE: ${TZ:-Europe/Madrid}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in compose/automation/.env}
+      N8N_HOST: ${N8N_HOST:-localhost}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: ${N8N_PROTOCOL:-http}
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-false}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - ../../appdata/n8n:/home/node/.n8n
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:5678:5678"
+    networks: [automation, observability]
+
+  ntfy:
+    image: ${IMAGE_AUTOMATION_NTFY:-binwiederhier/ntfy:latest}
+    container_name: ntfy
+    restart: unless-stopped
+    command: serve
+    environment:
+      TZ: ${TZ:-Europe/Madrid}
+    volumes:
+      - ../../appdata/ntfy/cache:/var/cache/ntfy
+      - ../../appdata/ntfy/config:/etc/ntfy
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:8088:80"
+    networks: [automation, observability]
+
+networks:
+  automation:
+    external: true
+    name: automation
+  observability:
+    external: true
+    name: observability

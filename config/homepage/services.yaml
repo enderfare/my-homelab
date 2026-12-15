@@ -1,0 +1,39 @@
+- Media:
+    - Jellyfin:
+        href: http://SERVER-IP:8096
+        description: Media streaming
+        icon: jellyfin.png
+    - Shoko:
+        href: http://SERVER-IP:8111
+        description: Anime metadata management
+        icon: mdi-animation-play
+    - Tube Archivist:
+        href: http://SERVER-IP:8000
+        description: YouTube archive
+        icon: mdi-youtube
+- Personal:
+    - Kavita:
+        href: http://SERVER-IP:5000
+        description: Manga, comics and ebooks
+        icon: kavita.png
+    - Immich:
+        href: http://SERVER-IP:2283
+        description: Photo and video library
+        icon: immich.png
+    - Vaultwarden:
+        href: https://VAULTWARDEN-URL
+        description: Password manager
+        icon: vaultwarden.png
+- Operations:
+    - Dockge:
+        href: http://SERVER-IP:5001
+        description: Docker Compose manager
+        icon: mdi-docker
+    - Uptime Kuma:
+        href: http://SERVER-IP:3002
+        description: Service availability
+        icon: uptime-kuma.png
+    - Grafana:
+        href: http://SERVER-IP:3003
+        description: Metrics dashboards
+        icon: grafana.png
