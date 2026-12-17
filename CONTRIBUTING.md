@@ -4,7 +4,8 @@
 2. Keep credentials, generated `.env` files, personal media paths and runtime data out of commits.
 3. Prefer project-local `.env.example` variables with safe defaults.
 4. Add or update docs when changing ports, networks, volumes, environment variables or backup requirements.
-5. Run `bash -n` on scripts, `shellcheck` where available, Python unit tests and `./homelab validate` on a Docker host.
+5. Run `shellcheck -x homelab scripts/*.sh scripts/stack` (CI requires it to be clean), `python3 -m unittest discover -s tests` (needs PyYAML) and `./homelab validate` on a Docker host.
 6. Do not add images with floating tags without documenting the image-lock workflow.
 7. Do not expose admin/database interfaces publicly in defaults.
-8. Submit a pull request describing test results and any manual setup still required.
+8. A new project needs a `compose/<name>/` directory, an entry in `scripts/projects.sh` plus a wizard description, and documented host ports that do not collide with other projects (`docs/PORTS.md`). `tests/test_consistency.py` checks all of this.
+9. Submit a pull request describing test results and any manual setup still required.

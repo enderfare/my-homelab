@@ -3,8 +3,10 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${NTFY_ENV_FILE:-$ROOT/compose/automation/.env}"
 [[ -f "$ENV_FILE" ]] || { echo 'ntfy env file not found.' >&2; exit 1; }
-# shellcheck disable=SC1090
-set -a; source "$ENV_FILE"; set +a
+set -a
+# shellcheck source=/dev/null
+source "$ENV_FILE"
+set +a
 : "${NTFY_URL:=http://127.0.0.1:8088}"
 : "${NTFY_TOPIC:?Set NTFY_TOPIC in compose/automation/.env}"
 message="${*:-Homelab notification}"

@@ -1,16 +1,64 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/projects.sh
+source "$ROOT/scripts/projects.sh"
+STACKS=("${PROJECTS[@]}")
 ACTION="${1:-}"; TARGET="${2:-}"
-STACKS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation vocechat amphitheatre homebrewery)
 usage() { echo "Usage: ./homelab {up|down|restart|pull|logs|status|config} {all|${STACKS[*]}}"; exit 2; }
 [[ -n "$ACTION" && -n "$TARGET" ]] || usage
 case "$ACTION" in up|down|restart|pull|logs|status|config) ;; *) usage ;; esac
+
+# Compose resolves bind-mount paths on the Docker host. Dockge runs Compose inside a
+# container, so it needs this repository's absolute host path (see compose/management).
+export HOMELAB_ROOT="$ROOT"
+
+# env_value FILE KEY: print the last value of KEY in an env file, without surrounding quotes.
+env_value() {
+  local file="$1" key="$2" line value=""
+  [[ -f "$file" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" == "$key="* ]]; then value="${line#*=}"; fi
+  done < "$file"
+  value="${value%\"}"; value="${value#\"}"; value="${value%\'}"; value="${value#\'}"
+  printf '%s' "$value"
+}
+
+# gpu_overlay_wanted DIR: should compose.nvidia.yaml be layered on top of compose.yaml?
+# HOMELAB_GPU (environment, or DIR/.env) is auto (default), nvidia or none.
+gpu_overlay_wanted() {
+  local mode="${HOMELAB_GPU:-}" runtimes
+  [[ -n "$mode" ]] || mode="$(env_value "$1/.env" HOMELAB_GPU)"
+  case "${mode:-auto}" in
+    nvidia) return 0 ;;
+    none|off|false) return 1 ;;
+    auto)
+      command -v nvidia-smi >/dev/null 2>&1 || return 1
+      runtimes="$(docker info --format '{{json .Runtimes}}' 2>/dev/null || true)"
+      [[ "$runtimes" == *nvidia* ]] ;;
+    *) echo "Invalid HOMELAB_GPU='$mode' (use auto, nvidia or none)." >&2; exit 2 ;;
+  esac
+}
+
+# check_placeholders STACK ENV_FILE: refuse to start a project whose .env still holds template values.
+check_placeholders() {
+  local stack="$1" file="$2" line key value bad=()
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || continue
+    key="${line%%=*}"; value="${line#*=}"
+    if [[ "$value" == CHANGE_ME_* || "$value" == REPLACE_WITH_* || "$value" == AUTO ]]; then bad+=("$key"); fi
+  done < "$file"
+  if (( ${#bad[@]} )); then
+    echo "Refusing to start $stack: unfilled placeholder values in compose/$stack/.env: ${bad[*]}" >&2
+    echo "Run ./homelab bootstrap to generate secrets, or edit the file. Override with HOMELAB_ALLOW_PLACEHOLDERS=true." >&2
+    return 1
+  fi
+}
+
 run_stack() {
   local stack="$1" dir="$ROOT/compose/$1" file="$ROOT/compose/$1/compose.yaml" lock="$ROOT/locks/$1.env"
   if [[ "$stack" == immich ]]; then
-    [[ -f "$ROOT/compose/immich/compose.yaml" ]] || { echo "Immich not installed; run ./homelab install-immich." >&2; return 1; }
-    file="$ROOT/compose/immich/compose.yaml"; dir="$ROOT/compose/immich"; lock="$ROOT/locks/immich.env"
+    [[ -f "$file" ]] || { echo "Immich not installed; run ./homelab install-immich." >&2; return 1; }
   else
     [[ -f "$file" ]] || { echo "Compose file missing: $file" >&2; return 1; }
     if [[ "$stack" == homebrewery && ! -f "$ROOT/sources/homebrewery/Dockerfile" ]]; then
@@ -19,32 +67,45 @@ run_stack() {
     fi
   fi
   [[ -f "$dir/.env" ]] || { echo "Missing $dir/.env; run ./homelab bootstrap first." >&2; return 1; }
+  if [[ "$ACTION" == up && "${HOMELAB_ALLOW_PLACEHOLDERS:-false}" != true ]]; then
+    check_placeholders "$stack" "$dir/.env" || return 1
+  fi
   local args=(--project-name "$stack" --env-file "$dir/.env")
   if [[ -f "$lock" ]]; then args+=(--env-file "$lock"); fi
+  local files=(-f "$file")
+  if [[ -f "$dir/compose.nvidia.yaml" ]] && gpu_overlay_wanted "$dir"; then
+    files+=(-f "$dir/compose.nvidia.yaml")
+    if [[ "$ACTION" == up ]]; then echo "[$stack] NVIDIA GPU overlay enabled (set HOMELAB_GPU=none to disable)." >&2; fi
+  fi
   case "$ACTION" in
-    up) docker compose "${args[@]}" -f "$file" up -d --build ;;
-    down) docker compose "${args[@]}" -f "$file" down ;;
-    restart) docker compose "${args[@]}" -f "$file" restart ;;
+    up)
+      local up_args=(up -d --build)
+      # Wait for health checks when asked (./homelab update does, so an unhealthy deploy triggers rollback).
+      if [[ "${HOMELAB_WAIT:-false}" == true ]]; then up_args+=(--wait --wait-timeout "${HOMELAB_WAIT_TIMEOUT:-300}"); fi
+      docker compose "${args[@]}" "${files[@]}" "${up_args[@]}" ;;
+    down) docker compose "${args[@]}" "${files[@]}" down ;;
+    restart) docker compose "${args[@]}" "${files[@]}" restart ;;
     pull)
-      if [[ "$stack" == homebrewery ]]; then docker compose "${args[@]}" -f "$file" pull mongodb;
-      else docker compose "${args[@]}" -f "$file" pull; fi ;;
-    logs) docker compose "${args[@]}" -f "$file" logs -f --tail=200 ;;
-    status) docker compose "${args[@]}" -f "$file" ps ;;
-    config) docker compose "${args[@]}" -f "$file" config --quiet ;;
+      if [[ "$stack" == homebrewery ]]; then docker compose "${args[@]}" "${files[@]}" pull mongodb
+      else docker compose "${args[@]}" "${files[@]}" pull; fi ;;
+    logs) docker compose "${args[@]}" "${files[@]}" logs -f --tail=200 ;;
+    status) docker compose "${args[@]}" "${files[@]}" ps ;;
+    config) docker compose "${args[@]}" "${files[@]}" config --quiet ;;
   esac
 }
+
 if [[ "$TARGET" == all ]]; then
+  order=("${STACKS[@]}")
   if [[ "$ACTION" == down ]]; then
-    for ((i=${#STACKS[@]}-1; i>=0; i--)); do
-      [[ "${STACKS[$i]}" == immich && ! -f "$ROOT/compose/immich/compose.yaml" ]] && continue
-      run_stack "${STACKS[$i]}"
-    done
-  else
-    for stack in "${STACKS[@]}"; do
-      [[ "$stack" == immich && ! -f "$ROOT/compose/immich/compose.yaml" ]] && continue
-      run_stack "$stack"
-    done
+    order=(); for ((i=${#STACKS[@]}-1; i>=0; i--)); do order+=("${STACKS[$i]}"); done
   fi
+  failed=()
+  for stack in "${order[@]}"; do
+    [[ "$stack" == immich && ! -f "$ROOT/compose/immich/compose.yaml" ]] && continue
+    # Keep going when one project cannot start so the others are not skipped; report at the end.
+    run_stack "$stack" || failed+=("$stack")
+  done
+  if (( ${#failed[@]} )); then echo "Failed: ${failed[*]}" >&2; exit 1; fi
 else
   found=0
   for stack in "${STACKS[@]}"; do

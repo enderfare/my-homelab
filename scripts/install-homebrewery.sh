@@ -11,19 +11,25 @@ if [[ ! -d "$SOURCE/.git" ]]; then
     echo "Refusing to overwrite non-empty source directory: $SOURCE" >&2
     exit 1
   fi
-  rm -f "$SOURCE/.gitkeep"
-  rmdir "$SOURCE" 2>/dev/null || true
-  git clone --filter=blob:none https://github.com/naturalcrit/homebrewery.git "$SOURCE"
+  # Initialise in place (keeps the tracked .gitkeep) and fetch only the pinned commit, not the whole history.
+  mkdir -p "$SOURCE"
+  git -C "$SOURCE" init -q
+  git -C "$SOURCE" remote add origin https://github.com/naturalcrit/homebrewery.git
 fi
 
 git -C "$SOURCE" fetch --depth 1 origin "$REVISION"
 git -C "$SOURCE" checkout --detach "$REVISION"
 mkdir -p "$SOURCE/config" "$ROOT/secrets"
-python3 - "$SOURCE/config/docker.json" "$ROOT/secrets/homebrewery-secret" <<'PYTHON'
+# The published host port comes from HOMEBREWERY_PORT (default 8001); Homebrewery's `host` setting must match it.
+PORT=""
+if [[ -f "$ROOT/compose/homebrewery/.env" ]]; then PORT="$(grep -E '^HOMEBREWERY_PORT=' "$ROOT/compose/homebrewery/.env" | tail -n1 | cut -d= -f2- || true)"; fi
+[[ "$PORT" =~ ^[0-9]+$ ]] || PORT=8001
+python3 - "$SOURCE/config/docker.json" "$ROOT/secrets/homebrewery-secret" "$PORT" <<'PYTHON'
 from pathlib import Path
 import json, secrets, sys
 config_path = Path(sys.argv[1])
 secret_path = Path(sys.argv[2])
+port = sys.argv[3]
 if config_path.exists():
     try:
         config = json.loads(config_path.read_text())
@@ -33,7 +39,7 @@ if config_path.exists():
 else:
     secret = secrets.token_urlsafe(48)
 config = {
-    'host': 'localhost:8000',
+    'host': f'localhost:{port}',
     'naturalcrit_url': 'local.naturalcrit.com:8010',
     'secret': secret,
     'web_port': 8000,

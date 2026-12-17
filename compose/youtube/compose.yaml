@@ -17,7 +17,7 @@ services:
       TA_USERNAME: ${TA_USERNAME:-admin}
       TA_PASSWORD: ${TA_PASSWORD:?Set TA_PASSWORD in compose/youtube/.env}
       ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?Set ELASTIC_PASSWORD in compose/youtube/.env}
-      TZ: ${TZ:-Europe/Madrid}
+      TZ: ${TZ:-Etc/UTC}
     volumes:
       - ../../data/youtube:/youtube
       - ../../appdata/tubearchivist/cache:/cache

@@ -14,13 +14,19 @@ Usage: ./homelab COMMAND [ARGS]
   validate               Validate all available Compose projects
   up|down|restart|pull|logs|status|config PROJECT|all
   lock [PROJECT|all]     Pull images and pin their immutable RepoDigests
-  update [PROJECT|all]   Backup, refresh image digests, deploy, retain rollback locks
+  update [PROJECT|all]   Backup, refresh image digests, redeploy (all = deployed projects only), keep rollback locks
   backup                 Run Restic backup (requires docs/BACKUPS.md setup)
   restore [SNAPSHOT]     Restore into a staging directory (never overwrites live data)
   install-immich         Download official Immich Compose/env files
   install-homebrewery    Fetch pinned Homebrewery source for local image build
   publish                Create/push a GitHub repo (requires gh auth)
   wizard                 Alias for install
+
+Environment (set in your shell, or in a project's .env where noted):
+  HOMELAB_GPU=auto|nvidia|none      NVIDIA overlay for media and tdarr (also in .env; default auto)
+  HOMELAB_WAIT=true                 up: wait for health checks (update always does)
+  HOMELAB_ALLOW_PLACEHOLDERS=true   up: start even if .env still holds placeholder values
+  HOMELAB_SKIP_BACKUP=true          update: proceed without a Restic backup
 HELP
     ;;
   install|configure|wizard) exec "$ROOT/scripts/setup-wizard.sh" "$@" ;;

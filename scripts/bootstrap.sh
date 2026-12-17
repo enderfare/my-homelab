@@ -33,7 +33,7 @@ while IFS= read -r -d '' example; do
   if [[ ! -e "$target" ]]; then
     cp "$example" "$target"
     chmod 600 "$target"
-    echo "Created ${target#$ROOT/}"
+    echo "Created ${target#"$ROOT"/}"
   fi
 done < <(find "$ROOT/compose" -name '.env.example' -print0)
 
@@ -53,10 +53,23 @@ done
 
 python3 - "$ROOT" "$PUID_VALUE" "$PGID_VALUE" <<'PYTHON'
 from pathlib import Path
-import secrets, sys
+import os, secrets, sys
 root = Path(sys.argv[1])
+
+def host_timezone():
+    try:
+        name = Path('/etc/timezone').read_text().strip()
+        if name:
+            return name
+    except OSError:
+        pass
+    link = os.path.realpath('/etc/localtime')
+    if '/zoneinfo/' in link:
+        return link.split('/zoneinfo/', 1)[1]
+    return 'Etc/UTC'
+
 replacements = {
-    'PUID': sys.argv[2], 'PGID': sys.argv[3],
+    'PUID': sys.argv[2], 'PGID': sys.argv[3], 'TZ': host_timezone(),
     'TA_PASSWORD': secrets.token_urlsafe(32),
     'ELASTIC_PASSWORD': secrets.token_urlsafe(32),
     'TDARR_ADMIN_PASSWORD': secrets.token_urlsafe(32),
@@ -66,7 +79,7 @@ replacements = {
     'LIVEKIT_API_SECRET': secrets.token_hex(32),
 }
 placeholders = {
-    'PUID': 'AUTO', 'PGID': 'AUTO',
+    'PUID': 'AUTO', 'PGID': 'AUTO', 'TZ': 'AUTO',
     'TA_PASSWORD': 'CHANGE_ME_TA_PASSWORD',
     'ELASTIC_PASSWORD': 'CHANGE_ME_ELASTIC_PASSWORD',
     'TDARR_ADMIN_PASSWORD': 'CHANGE_ME_TDARR_ADMIN_PASSWORD',
@@ -75,6 +88,9 @@ placeholders = {
     'SESSION_SECRET': 'CHANGE_ME_SESSION_SECRET',
     'LIVEKIT_API_SECRET': 'CHANGE_ME_LIVEKIT_API_SECRET',
 }
+# Derived values are refreshed on every run so moving the repository cannot leave them stale.
+# Dockge mounts the repository at the same absolute path as on the host (see compose/management).
+forced = {'HOMELAB_ROOT': str(root)}
 for env in (root / 'compose').glob('*/.env'):
     lines = env.read_text().splitlines()
     out = []
@@ -86,7 +102,11 @@ for env in (root / 'compose').glob('*/.env'):
             value = replacements[key]
         if key in ('PUID', 'PGID') and value == 'AUTO':
             value = replacements[key]
+        if key in forced:
+            value = forced[key]
         out.append(f'{key}={value}')
+    if env.parent.name == 'management' and not any(l.startswith('HOMELAB_ROOT=') for l in out):
+        out.append(f"HOMELAB_ROOT={forced['HOMELAB_ROOT']}")
     env.write_text('\n'.join(out) + '\n')
     env.chmod(0o600)
 

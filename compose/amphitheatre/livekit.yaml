@@ -1,5 +1,6 @@
-# LAN-first LiveKit configuration. Set use_external_ip=true only when following
-# the upstream public-domain deployment guide for remote users.
+# LAN-first LiveKit configuration. The advertised media address comes from --node-ip (compose.yaml), which
+# follows AMPHITHEATRE_BIND_IP. Set use_external_ip=true only when following the upstream public-domain
+# deployment guide for remote users.
 port: 7880
 log_level: info
 

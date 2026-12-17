@@ -14,6 +14,14 @@ for dir in "$ROOT"/compose/*; do
   if ! docker compose --project-name "homelab-${dir##*/}" --env-file "$envfile" -f "$file" config --quiet; then
     failed=1
   fi
+  # Optional overlays (for example compose.nvidia.yaml) must also merge cleanly with the base file.
+  for overlay in "$dir"/compose.*.yaml; do
+    [[ -f "$overlay" ]] || continue
+    echo "Validating ${dir##*/} + ${overlay##*/}..."
+    if ! docker compose --project-name "homelab-${dir##*/}" --env-file "$envfile" -f "$file" -f "$overlay" config --quiet; then
+      failed=1
+    fi
+  done
 done
 if [[ -f "$ROOT/compose/immich/compose.yaml" ]]; then
   envfile="$ROOT/compose/immich/.env"; [[ -f "$envfile" ]] || envfile="$ROOT/compose/immich/.env.example"

@@ -1,6 +1,6 @@
 # Default host ports
 
-All web interfaces bind to `127.0.0.1` by default. Change bind addresses deliberately for LAN or proxy access. Ports may be overridden in project `.env` files.
+All web interfaces bind to `127.0.0.1` by default. Change bind addresses deliberately for LAN or proxy access. Ports may be overridden in project `.env` files. The defaults are chosen so that no two projects collide; `tests/test_consistency.py` enforces this.
 
 | Service | Host port | Notes |
 |---|---:|---|
@@ -25,9 +25,9 @@ All web interfaces bind to `127.0.0.1` by default. Change bind addresses deliber
 | Prometheus | 9090 | localhost |
 | n8n | 5678 | localhost |
 | ntfy | 8088 | localhost |
-| VoceChat | 3000 | localhost; free community edition up to 20 members |
-| Amphitheatre app | 3001 | localhost; set `AMPHITHEATRE_BIND_IP` for LAN clients |
-| Amphitheatre operator console | 3002 | loopback only; do not expose |
+| VoceChat | 3004 | localhost; free community edition up to 20 members |
+| Amphitheatre app | 3005 | localhost; set `AMPHITHEATRE_BIND_IP` for LAN clients |
+| Amphitheatre operator console | 3006 | loopback only; do not expose |
 | Amphitheatre LiveKit | 7880/tcp, 7881/tcp, 7882/udp | bind to LAN IP only when LAN voice/video is needed |
-| Homebrewery | 8000 | localhost; MongoDB is internal and has no published port |
+| Homebrewery | 8001 | localhost; MongoDB is internal and has no published port |
 | Elasticsearch / Redis | not published | Internal network only |

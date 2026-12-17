@@ -30,7 +30,7 @@ Shokofin is a **Jellyfin plugin**, not a separate container. VoceChat and Amphit
 
 ## Quick start
 
-1. Install Docker Engine and the Docker Compose v2 plugin on a supported Linux host. For NVIDIA services, install the host NVIDIA driver and NVIDIA Container Toolkit first.
+1. Install Docker Engine and the Docker Compose v2 plugin on a supported Linux host. GPU acceleration is optional: with an NVIDIA GPU, install the host driver and NVIDIA Container Toolkit first (`docs/NVIDIA.md`); without one, Jellyfin and Tdarr simply run on the CPU.
 2. Clone this repository and enter it:
 
    ```bash
@@ -87,13 +87,21 @@ Run `./homelab help` for the full list. `down` stops containers but does not del
 
 ## Image reproducibility and updates
 
-Compose templates use a version tag as the starting reference. `./homelab lock PROJECT` pulls current references and writes immutable `repo@sha256:...` digests into ignored files under `locks/`. The stack wrapper reads those lock files on subsequent deploys. Commit lock files only if you deliberately want to share a precise image set in a private repository; they are ignored by default.
+Compose templates start from image tags, several of them floating (`:latest`). `./homelab lock PROJECT` pulls the current references and writes immutable `repo@sha256:...` digests into ignored files under `locks/`; the stack wrapper reads those lock files on subsequent deploys, so lock before your first real deployment (the setup wizard offers it). A tag you set yourself in a project's `.env` (for example `IMAGE_AMPHITHEATRE=...`) is the one that gets locked. Deployments started from the Dockge UI do not read lock files. Commit lock files only if you deliberately want to share a precise image set in a private repository; they are ignored by default.
 
-`./homelab update PROJECT` requires a configured Restic backup unless you explicitly set `HOMELAB_SKIP_BACKUP=true`. It saves the previous digest lock under `rollback/`, resolves configured image tags to new digests, and redeploys. On deployment error it attempts to restore the previous image lock. **This is image rollback, not a database/schema rollback.** Immich is excluded from digest-managed updates because its official upstream bundle is installed separately; follow Immich's own upgrade procedure.
+`./homelab update [PROJECT]` requires a configured Restic backup unless you explicitly set `HOMELAB_SKIP_BACKUP=true`. Without a project name it updates only projects that are already deployed; it never starts ones you did not. It saves the previous digest lock under `rollback/`, resolves configured image tags to new digests, and redeploys, waiting for health checks. If a deployment fails or never becomes healthy it attempts to restore the previous image lock. **This is image rollback, not a database/schema rollback.** Immich is excluded from digest-managed updates because its official upstream bundle is installed separately; follow Immich's own upgrade procedure.
+
+## Troubleshooting
+
+- **"Refusing to start ...: unfilled placeholder values"** — run `./homelab bootstrap` (it generates secrets) and fill in anything it cannot know, such as VPN credentials for `downloads`.
+- **"port is already allocated"** — another program on the host uses that port. Change the project's `*_PORT` variable in its `.env`; the defaults of this kit never collide with each other (`docs/PORTS.md`).
+- **"could not select device driver nvidia"** — the NVIDIA overlay is on but Docker has no NVIDIA runtime: set `HOMELAB_GPU=none`, or install the toolkit (`docs/NVIDIA.md`).
+- **Dockge shows empty app data** — run `./homelab bootstrap` so `HOMELAB_ROOT` in `compose/management/.env` matches where this repository lives, then `./homelab up management`.
+- **Anything else** — `./homelab doctor` checks the host, the generated files and the Compose templates.
 
 ## Backups
 
-Set up Restic and a separate/offsite repository as described in `docs/BACKUPS.md`, then run `./homelab backup`. When present, the helper exports Immich PostgreSQL and creates a native Tube Archivist Elasticsearch snapshot. It briefly stops the repository's running Compose containers while copying appdata, then restarts them. Large media/YouTube archives are opt-in using `BACKUP_INCLUDE_LARGE_MEDIA=true` in the Restic environment. Schedule backups during a quiet period.
+Set up Restic and a separate/offsite repository as described in `docs/BACKUPS.md`, then run `./homelab backup`. When present, the helper exports Immich PostgreSQL and creates a native Tube Archivist Elasticsearch snapshot. It briefly stops the kit's running Compose containers while copying appdata and restarts them as soon as the copy finishes, before pruning and verifying the repository. Large media/YouTube archives are opt-in using `BACKUP_INCLUDE_LARGE_MEDIA=true` in the Restic environment. Schedule backups during a quiet period.
 
 The restore helper extracts into `restore-staging/`; it never blindly replaces live application directories. Follow `docs/RESTORE.md` for application-aware recovery.
 
@@ -112,7 +120,7 @@ Read `docs/SECURITY.md` and `docs/REMOTE-ACCESS.md` before remote exposure. For 
 
 ## GitHub repository checks
 
-GitHub Actions runs Bash syntax checks, ShellCheck, Python unit tests, YAML parsing and Docker Compose configuration validation for each bundled project. Contributions should include updated docs and tests when changing scripts or Compose files. See `CONTRIBUTING.md`.
+GitHub Actions runs Bash syntax checks, ShellCheck, Python tests and Docker Compose configuration validation for every project and optional overlay. The tests cover the compose files, env templates, ports and docs, and exercise the scripts (backup ordering, update and rollback, image locking, bootstrap, doctor) against stubbed `docker`, `restic` and `curl`, so they need no Docker daemon: `python3 -m unittest discover -s tests` (requires PyYAML). Contributions should include updated docs and tests when changing scripts or Compose files. See `CONTRIBUTING.md`.
 
 To publish this checkout to your own GitHub account, install the [GitHub CLI](https://cli.github.com/), run `gh auth login`, then run `./homelab publish`. The publisher defaults to a **private** repository named `homelab-starter-kit`. To choose another name or visibility, set `HOMELAB_REPO_NAME` and `HOMELAB_REPO_VISIBILITY=private|public`. It refuses to publish runtime/secret paths. Review the staged diff before accepting the commit.
 

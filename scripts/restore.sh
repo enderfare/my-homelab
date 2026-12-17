@@ -4,8 +4,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${RESTIC_ENV_FILE:-$ROOT/.restic-env}"
 [[ -f "$ENV_FILE" ]] || ENV_FILE=/etc/homelab-restic/env
 [[ -f "$ENV_FILE" ]] || { echo 'Restic environment file not found; see docs/BACKUPS.md' >&2; exit 1; }
-# shellcheck disable=SC1090
-set -a; source "$ENV_FILE"; set +a
+set -a
+# shellcheck source=/dev/null
+source "$ENV_FILE"
+set +a
 command -v restic >/dev/null 2>&1 || { echo 'Restic is not installed.' >&2; exit 1; }
 if [[ -z "${1:-}" ]]; then
   restic snapshots

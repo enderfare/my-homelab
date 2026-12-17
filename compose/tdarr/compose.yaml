@@ -4,7 +4,7 @@ services:
     container_name: tdarr
     restart: unless-stopped
     environment:
-      TZ: ${TZ:-Europe/Madrid}
+      TZ: ${TZ:-Etc/UTC}
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
       UMASK: "002"
@@ -20,10 +20,9 @@ services:
       seededAdminPassword: ${TDARR_ADMIN_PASSWORD:?Set TDARR_ADMIN_PASSWORD in compose/tdarr/.env}
       openBrowser: "false"
       maxLogSizeMB: "10"
-      NVIDIA_DRIVER_CAPABILITIES: all
-      NVIDIA_VISIBLE_DEVICES: all
-      transcodegpuWorkers: ${TDARR_GPU_WORKERS:-1}
-      healthcheckgpuWorkers: ${TDARR_GPU_CHECK_WORKERS:-1}
+      # GPU workers are enabled by compose.nvidia.yaml; CPU-only hosts run none.
+      transcodegpuWorkers: "0"
+      healthcheckgpuWorkers: "0"
       transcodecpuWorkers: ${TDARR_CPU_WORKERS:-1}
       healthcheckcpuWorkers: ${TDARR_CPU_CHECK_WORKERS:-1}
     volumes:
@@ -38,13 +37,6 @@ services:
     ports:
       - "${HOST_BIND_IP:-127.0.0.1}:8265:8265"
       - "${HOST_BIND_IP:-127.0.0.1}:8266:8266"
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
     networks: [media, observability]
 
 networks:

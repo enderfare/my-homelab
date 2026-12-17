@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROJECTS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation vocechat amphitheatre homebrewery)
+# shellcheck source=scripts/projects.sh
+source "$ROOT/scripts/projects.sh"
 DESCRIPTIONS=(
   "Jellyfin + Shoko + Seerr. Shokofin is installed as a Jellyfin plugin."
   "Sonarr, Radarr, Prowlarr, Bazarr, Gluetun and qBittorrent. VPN credentials are mandatory before starting."
@@ -10,7 +11,7 @@ DESCRIPTIONS=(
   "Immich photos and videos; downloads the official upstream Compose bundle during installation."
   "Pingvin Share X for temporary file-sharing links; public sharing needs a correctly configured HTTPS URL."
   "Copyparty web file server. Bootstrap generates a random admin password stored under secrets/."
-  "Tdarr media health checks/transcoding. GPU-enabled; use staging and test files before promotion."
+  "Tdarr media health checks/transcoding. NVIDIA GPU is optional (auto-detected); use staging and test files before promotion."
   "Vaultwarden password manager. Private HTTPS access is required; signups are disabled by default."
   "Dockge and Homepage. Dockge has Docker-socket control; keep it private."
   "Uptime Kuma, Prometheus, Grafana, Node Exporter, cAdvisor and optional NVIDIA DCGM metrics."
@@ -32,7 +33,7 @@ if command -v lscpu >/dev/null 2>&1; then echo "CPU: $(lscpu | awk -F: '/Model n
 if command -v free >/dev/null 2>&1; then echo "RAM: $(free -h | awk '/Mem:/ {print $2}')"; fi
 if command -v df >/dev/null 2>&1; then echo "Disk free at repo: $(df -h "$ROOT" | awk 'NR==2 {print $4}')"; fi
 
-echo '\nPresets:'
+printf '\nPresets:\n'
 echo '  1) Media server        (media, books, youtube)'
 echo '  2) Media automation   (media, downloads)'
 echo '  3) Personal cloud     (books, immich, file-sharing, file-server, security)'
@@ -55,7 +56,10 @@ case "$preset" in
     read -r -p 'Enter project numbers separated by spaces (e.g. 1 4 10): ' picks
     read -r -a pick_array <<< "$picks"
     selected=()
-    for n in "${pick_array[@]}"; do [[ "$n" =~ ^[0-9]+$ ]] && (( n>=1 && n<=${#PROJECTS[@]} )) || { echo "Invalid selection: $n" >&2; exit 2; }; selected+=("${PROJECTS[$((n-1))]}"); done
+    for n in "${pick_array[@]}"; do
+      if [[ ! "$n" =~ ^[0-9]+$ ]] || (( n < 1 || n > ${#PROJECTS[@]} )); then echo "Invalid selection: $n" >&2; exit 2; fi
+      selected+=("${PROJECTS[$((n-1))]}")
+    done
     ;;
   *) echo 'Invalid preset.' >&2; exit 2;;
 esac
@@ -80,8 +84,8 @@ fi
 if [[ " ${selected[*]} " == *' security '* ]]; then echo 'SECURITY: Vaultwarden is private-only by default. Set up HTTPS/private access before using Bitwarden clients.'; fi
 if [[ " ${selected[*]} " == *' management '* ]]; then echo 'SECURITY: Dockge mounts the Docker socket; treat it as host root access.'; fi
 if [[ " ${selected[*]} " == *' tdarr '* ]]; then echo 'SAFETY: Tdarr source media is read-only and output goes to data/tdarr-staging. Test before promoting files.'; fi
-if [[ " ${selected[*]} " == *' vocechat '* ]]; then echo 'VoceChat free community edition is limited to 20 members. Its web port is loopback-only by default.'; fi
-if [[ " ${selected[*]} " == *' amphitheatre '* ]]; then echo 'Amphitheatre local mode needs TCP 3001, 7880, 7881 and UDP 7882 reachable from clients. Set AMPHITHEATRE_BIND_IP to the server LAN IP for LAN access.'; fi
+if [[ " ${selected[*]} " == *' vocechat '* ]]; then echo 'VoceChat free community edition is limited to 20 members. Its web port is loopback-only until you enter a LAN IP below.'; fi
+if [[ " ${selected[*]} " == *' amphitheatre '* ]]; then echo 'Amphitheatre local mode needs TCP 3005, 7880, 7881 and UDP 7882 reachable from clients. Browsers only allow microphone, camera and screen sharing on HTTPS or localhost; see docs/MOVIE-NIGHT.md.'; fi
 if [[ " ${selected[*]} " == *' homebrewery '* && ! -f "$ROOT/sources/homebrewery/Dockerfile" ]]; then
   read -r -p 'Fetch the pinned Homebrewery source now? [Y/n] ' answer
   if [[ "$answer" =~ ^[Nn]$ ]]; then
@@ -91,8 +95,39 @@ if [[ " ${selected[*]} " == *' homebrewery '* && ! -f "$ROOT/sources/homebrewery
   "$ROOT/scripts/install-homebrewery.sh"
 fi
 
-read -r -p '\nRun bootstrap to generate directories, .env files, secrets and networks? [Y/n] ' answer
+read -r -p $'\nRun bootstrap to generate directories, .env files, secrets and networks? [Y/n] ' answer
 if [[ ! "$answer" =~ ^[Nn]$ ]]; then "$ROOT/scripts/bootstrap.sh"; fi
+
+# set_env FILE KEY VALUE: set KEY in an env file, appending it when absent.
+set_env() {
+  python3 - "$1" "$2" "$3" <<'PYTHON'
+from pathlib import Path
+import sys
+path, key, value = Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+lines = path.read_text().splitlines() if path.exists() else []
+out, found = [], False
+for line in lines:
+    if line.startswith(key + '='):
+        out.append(f'{key}={value}'); found = True
+    else:
+        out.append(line)
+if not found:
+    out.append(f'{key}={value}')
+path.write_text('\n'.join(out) + '\n'); path.chmod(0o600)
+PYTHON
+}
+
+if [[ " ${selected[*]} " == *' vocechat '* || " ${selected[*]} " == *' amphitheatre '* ]]; then
+  read -r -p 'Server LAN IP that friends use for chat and movie-night services (blank = this machine only): ' lan_ip
+  if [[ -n "$lan_ip" ]]; then
+    if [[ ! "$lan_ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then echo "Not an IPv4 address: $lan_ip" >&2; exit 2; fi
+    for entry in vocechat:VOCECHAT_BIND_IP amphitheatre:AMPHITHEATRE_BIND_IP; do
+      project="${entry%%:*}"; key="${entry#*:}"
+      if [[ " ${selected[*]} " == *" $project "* && -f "$ROOT/compose/$project/.env" ]]; then set_env "$ROOT/compose/$project/.env" "$key" "$lan_ip"; fi
+    done
+    echo "Selected chat/movie-night services will listen on $lan_ip."
+  fi
+fi
 
 if [[ -f "$ROOT/compose/management/.env" ]]; then
   read -r -p 'Hostname/IP for Homepage links and Host header (e.g. 100.x.y.z:3001 or dashboard.example.com; blank keeps defaults): ' dashboard_host
@@ -101,7 +136,11 @@ if [[ -f "$ROOT/compose/management/.env" ]]; then
 from pathlib import Path
 import sys
 services=Path(sys.argv[1]); env=Path(sys.argv[2]); host=sys.argv[3]
-services.write_text(services.read_text().replace('SERVER-IP', host.split(':',1)[0]))
+text=services.read_text()
+if 'SERVER-IP' in text:
+    services.write_text(text.replace('SERVER-IP', host.split(':',1)[0]))
+else:
+    print('Note: services.yaml no longer contains SERVER-IP (already customised); edit its links by hand.')
 lines=env.read_text().splitlines(); key='HOMEPAGE_ALLOWED_HOSTS'
 out=[]; found=False
 for line in lines:
@@ -134,7 +173,12 @@ if [[ ! "$answer" =~ ^[Nn]$ ]]; then
 fi
 read -r -p 'Start selected projects now? [y/N] ' answer
 if [[ "$answer" =~ ^[Yy]$ ]]; then
-  for p in "${selected[@]}"; do "$ROOT/scripts/stack" up "$p"; done
+  failed=()
+  for p in "${selected[@]}"; do "$ROOT/scripts/stack" up "$p" || failed+=("$p"); done
+  if (( ${#failed[@]} )); then
+    printf '\nCould not start: %s\nFix the messages above (for example VPN credentials) and run ./homelab up <project>.\n' "${failed[*]}" >&2
+    exit 1
+  fi
 else
   echo "No containers started. Run: ./homelab up <project>"
 fi

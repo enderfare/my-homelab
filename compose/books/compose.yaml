@@ -4,7 +4,7 @@ services:
     container_name: kavita
     restart: unless-stopped
     environment:
-      TZ: ${TZ:-Europe/Madrid}
+      TZ: ${TZ:-Etc/UTC}
     volumes:
       - ../../appdata/kavita:/kavita/config
       - ../../data/books/manga:/manga:ro

@@ -54,11 +54,56 @@ class ComposeTemplateTests(unittest.TestCase):
         template = (ROOT/'config/copyparty/copyparty.conf').read_text()
         self.assertIn('REPLACE_WITH_A_LONG_UNIQUE_PASSWORD', template)
 
-    def test_dockge_mounts_repository_root(self):
+    def test_dockge_mounts_repository_at_the_same_path_as_the_host(self):
+        # Compose runs inside Dockge, but the Docker daemon resolves bind-mount paths on the host.
+        # A mapping such as ../..:/opt/homelab would make every stack bind non-existent host paths.
         obj = yaml.safe_load((ROOT/'compose/management/compose.yaml').read_text())
-        volumes = obj['services']['dockge']['volumes']
-        self.assertTrue(any('../..:/opt/homelab' in str(v) for v in volumes))
-        self.assertEqual(obj['services']['dockge']['environment']['DOCKGE_STACKS_DIR'], '/opt/homelab/compose')
+        dockge = obj['services']['dockge']
+        binds = [v for v in dockge['volumes'] if isinstance(v, dict) and v.get('type') == 'bind']
+        repo = [v for v in binds if '${HOMELAB_ROOT' in v['source']]
+        self.assertEqual(len(repo), 1, 'the repository must be bind-mounted from ${HOMELAB_ROOT}')
+        self.assertEqual(repo[0]['target'], '${HOMELAB_ROOT}')
+        self.assertTrue(dockge['environment']['DOCKGE_STACKS_DIR'].startswith('${HOMELAB_ROOT'))
+        self.assertTrue(dockge['environment']['DOCKGE_STACKS_DIR'].endswith('}/compose'))
+        self.assertNotIn('/opt/homelab', (ROOT/'compose/management/compose.yaml').read_text())
+
+    def test_dockge_is_not_attached_to_the_shared_observability_network(self):
+        obj = yaml.safe_load((ROOT/'compose/management/compose.yaml').read_text())
+        self.assertNotIn('networks', obj['services']['dockge'])
+
+    def test_prometheus_does_not_expose_the_lifecycle_api(self):
+        obj = yaml.safe_load((ROOT/'compose/monitoring/compose.yaml').read_text())
+        self.assertNotIn('--web.enable-lifecycle', obj['services']['prometheus']['command'])
+
+    def test_gpu_requirements_live_only_in_optional_overlays(self):
+        for project in ('media', 'tdarr'):
+            base = (ROOT/f'compose/{project}/compose.yaml').read_text()
+            overlay = (ROOT/f'compose/{project}/compose.nvidia.yaml').read_text()
+            self.assertNotIn('driver: nvidia', base, f'{project} must start on hosts without an NVIDIA GPU')
+            self.assertNotIn('NVIDIA_', base)
+            self.assertIn('driver: nvidia', overlay)
+            base_services = set(yaml.safe_load(base)['services'])
+            self.assertTrue(set(yaml.safe_load(overlay)['services']) <= base_services)
+            self.assertIn('HOMELAB_GPU=', (ROOT/f'compose/{project}/.env.example').read_text())
+
+    def test_every_service_restarts_unless_stopped(self):
+        for path in (ROOT/'compose').glob('*/compose.yaml'):
+            for name, service in yaml.safe_load(path.read_text())['services'].items():
+                self.assertEqual(service.get('restart'), 'unless-stopped', f'{path.parent.name}/{name}')
+
+    def test_amphitheatre_enables_livekit_and_advertises_a_reachable_address(self):
+        obj = yaml.safe_load((ROOT/'compose/amphitheatre/compose.yaml').read_text())
+        app_env = obj['services']['app']['environment']
+        # The app only enables voice, camera and screen sharing when LIVEKIT_URL is set.
+        self.assertIn('LIVEKIT_URL', app_env)
+        self.assertIn('AMPHITHEATRE_BIND_IP', app_env['LIVEKIT_URL'])
+        # This kit has no OvenMediaEngine: any default OME_API_URL would advertise streaming that cannot work.
+        self.assertEqual(app_env['OME_API_URL'], '${OME_API_URL:-}')
+        command = obj['services']['livekit']['command']
+        self.assertIn('--node-ip', command)
+        self.assertIn('AMPHITHEATRE_BIND_IP', command[command.index('--node-ip') + 1])
+        for guarded in ('SESSION_SECRET', 'LIVEKIT_API_SECRET'):
+            self.assertIn(f'${{{guarded}:?', str(app_env[guarded]))
 
     def test_movie_chat_and_homebrewery_data_are_persisted(self):
         voce = yaml.safe_load((ROOT/'compose/vocechat/compose.yaml').read_text())

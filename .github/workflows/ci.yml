@@ -24,8 +24,8 @@ jobs:
           bash -n homelab
           find scripts -type f \( -name '*.sh' -o -name stack \) -print0 | xargs -0 -r -n1 bash -n
       - name: ShellCheck
-        run: shellcheck homelab scripts/*.sh scripts/stack
-      - name: Unit tests
+        run: shellcheck -x homelab scripts/*.sh scripts/stack
+      - name: Unit and behaviour tests
         run: python -m unittest discover -s tests -v
       - name: Ensure no runtime secret files are tracked
         run: |
@@ -33,12 +33,7 @@ jobs:
             echo 'Runtime or secret paths must not be committed.' >&2
             exit 1
           fi
-      - name: YAML structure
-        run: python -m unittest tests.test_compose -v
-      - name: Docker Compose validation
+      - name: Docker Compose validation (base files and optional overlays)
         run: |
           docker compose version
-          for d in compose/*; do
-            [ -f "$d/compose.yaml" ] || continue
-            docker compose --project-name "ci-${d##*/}" --env-file "$d/.env.example" -f "$d/compose.yaml" config --quiet
-          done
+          ./scripts/validate-compose.sh

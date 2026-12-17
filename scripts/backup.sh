@@ -2,42 +2,57 @@
 set -Eeuo pipefail
 umask 077
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/projects.sh
+source "$ROOT/scripts/projects.sh"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 STAGE="$ROOT/backups/staging/$STAMP"
 ENV_FILE="${RESTIC_ENV_FILE:-$ROOT/.restic-env}"
 [[ -f "$ENV_FILE" ]] || ENV_FILE=/etc/homelab-restic/env
 [[ -f "$ENV_FILE" ]] || { echo "Create a Restic environment file; see docs/BACKUPS.md" >&2; exit 1; }
-# shellcheck disable=SC1090
-set -a; source "$ENV_FILE"; set +a
+set -a
+# shellcheck source=/dev/null
+source "$ENV_FILE"
+set +a
 command -v restic >/dev/null 2>&1 || { echo 'Restic is not installed.' >&2; exit 1; }
 command -v docker >/dev/null 2>&1 || { echo 'Docker CLI is required for application-aware backups.' >&2; exit 1; }
 [[ -n "${RESTIC_REPOSITORY:-}" && -n "${RESTIC_PASSWORD_FILE:-}" && -f "$RESTIC_PASSWORD_FILE" ]] || { echo 'RESTIC_REPOSITORY and RESTIC_PASSWORD_FILE must be set.' >&2; exit 1; }
 mkdir -p "$STAGE" "$ROOT/backups/elasticsearch"
 STOPPED=()
+RESTART_FAILED=0
 notify() {
   local message="$1"
   if [[ -n "${NTFY_URL:-}" && -n "${NTFY_TOPIC:-}" ]] && command -v curl >/dev/null 2>&1; then
-    local args=(-fsS -d "$message")
+    # Retry briefly: ntfy may itself have just been restarted by this script.
+    local args=(-fsS --retry 3 --retry-delay 2 --retry-connrefused -d "$message")
     [[ -z "${NTFY_TOKEN:-}" ]] || args+=(-H "Authorization: Bearer $NTFY_TOKEN")
     curl "${args[@]}" "${NTFY_URL%/}/$NTFY_TOPIC" >/dev/null || true
   fi
 }
-cleanup() {
-  local id
+# Start every container this script stopped (newest-stopped first). Safe to call twice.
+restart_stopped() {
+  local i id
   for ((i=${#STOPPED[@]}-1; i>=0; i--)); do
     id="${STOPPED[$i]}"
-    docker start "$id" >/dev/null 2>&1 || true
+    if ! docker start "$id" >/dev/null 2>&1; then
+      echo "WARNING: could not restart container $id" >&2
+      RESTART_FAILED=$((RESTART_FAILED + 1))
+    fi
   done
-  rm -rf "$STAGE"
+  STOPPED=()
 }
-on_error() { local status=$?; notify "Homelab backup FAILED at $STAMP (exit $status)"; return "$status"; }
+cleanup() { restart_stopped; rm -rf "$STAGE"; }
+# Bring services back before reporting, so a local ntfy container can deliver the failure notice.
+on_error() { local status=$?; restart_stopped; notify "Homelab backup FAILED at $STAMP (exit $status)"; return "$status"; }
 trap cleanup EXIT
 trap on_error ERR
 
 # Export Immich PostgreSQL with pg_dumpall before quiescing all Compose containers.
 if [[ -f "$ROOT/compose/immich/compose.yaml" && -f "$ROOT/compose/immich/.env" ]]; then
-  if docker compose --project-name immich --env-file "$ROOT/compose/immich/.env" -f "$ROOT/compose/immich/compose.yaml" ps --status running -q database 2>/dev/null | grep -q .; then
-    docker compose --project-name immich --env-file "$ROOT/compose/immich/.env" -f "$ROOT/compose/immich/compose.yaml" exec -T database sh -c 'pg_dumpall -c -U "$POSTGRES_USER"' > "$STAGE/immich-postgres.sql"
+  immich=(docker compose --project-name immich --env-file "$ROOT/compose/immich/.env" -f "$ROOT/compose/immich/compose.yaml")
+  if [[ -n "$("${immich[@]}" ps --status running -q database 2>/dev/null)" ]]; then
+    # $POSTGRES_USER is expanded by the shell inside the container, not here.
+    # shellcheck disable=SC2016
+    "${immich[@]}" exec -T database sh -c 'pg_dumpall -c -U "$POSTGRES_USER"' > "$STAGE/immich-postgres.sql"
   fi
 fi
 
@@ -70,16 +85,35 @@ snapshot=result.get('snapshot', {})
 if snapshot.get('state') != 'SUCCESS' or snapshot.get('shards', {}).get('failed', 0) != 0:
     raise SystemExit('Elasticsearch snapshot did not complete successfully')
 PYTHON
+  # Retention: keep only the newest KEEP_ES_SNAPSHOTS snapshots (default 3) so backups/elasticsearch cannot grow forever.
+  KEEP_ES="${KEEP_ES_SNAPSHOTS:-3}"
+  if [[ "$KEEP_ES" =~ ^[0-9]+$ ]] && (( KEEP_ES >= 1 )); then
+    while IFS= read -r old; do
+      [[ -n "$old" ]] || continue
+      curl -fsS --user "elastic:$ELASTIC_PASSWORD" -X DELETE "http://$ES_IP:9200/_snapshot/homelab/$old" >/dev/null \
+        || echo "WARNING: could not delete old Elasticsearch snapshot $old" >&2
+    done < <(curl -fsS --user "elastic:$ELASTIC_PASSWORD" "http://$ES_IP:9200/_snapshot/homelab/_all" 2>/dev/null | python3 -c '
+import json, sys
+keep = int(sys.argv[1])
+try:
+    snaps = json.load(sys.stdin).get("snapshots", [])
+except ValueError:
+    snaps = []
+snaps = sorted((s for s in snaps if str(s.get("snapshot", "")).startswith("homelab-")), key=lambda s: s.get("start_time_in_millis", 0))
+for s in snaps[:-keep]:
+    print(s["snapshot"])
+' "$KEEP_ES")
+  fi
 fi
 
 # Stop known Compose project containers (works for both CLI and Dockge-created projects).
 # This briefly interrupts homelab services but makes file-level appdata copies consistent.
-PROJECTS=(media downloads youtube books immich file-sharing file-server tdarr security management monitoring automation vocechat amphitheatre homebrewery)
+# Each ID is recorded before it is stopped so a failed stop is still followed by a restart.
 for project in "${PROJECTS[@]}"; do
   while IFS= read -r id; do
     [[ -n "$id" ]] || continue
-    docker stop -t 30 "$id" >/dev/null
     STOPPED+=("$id")
+    docker stop -t 30 "$id" >/dev/null
   done < <(docker ps -q --filter "label=com.docker.compose.project=$project")
 done
 
@@ -88,13 +122,19 @@ for f in README.md CHANGELOG.md LICENSE LICENSE-NOTICE.md SECURITY.md CONTRIBUTI
   [[ ! -f "$ROOT/$f" ]] || paths+=("$ROOT/$f")
 done
 [[ ! -f "$ROOT/.restic-env" ]] || paths+=("$ROOT/.restic-env")
-exclude=(--exclude "$ROOT/appdata/immich-postgres" --exclude "$ROOT/appdata/tubearchivist/es" --exclude "$ROOT/.git")
+# Raw database directories are replaced by their native dumps/snapshots; transcode and image caches are rebuildable.
+exclude=(--exclude "$ROOT/appdata/immich-postgres" --exclude "$ROOT/appdata/tubearchivist/es" --exclude "$ROOT/.git"
+         --exclude "$ROOT/appdata/tdarr/transcode" --exclude "$ROOT/appdata/jellyfin/cache")
 for p in "$ROOT/data/photos" "$ROOT/data/books" "$ROOT/data/shared"; do [[ -d "$p" ]] && paths+=("$p"); done
 if [[ "${BACKUP_INCLUDE_LARGE_MEDIA:-false}" == true ]]; then
   for p in "$ROOT/data/media" "$ROOT/data/youtube"; do [[ -d "$p" ]] && paths+=("$p"); done
 fi
 restic backup "${exclude[@]}" "${paths[@]}" --tag homelab --tag "$STAMP"
+# The files are copied: bring services back now instead of keeping them down for prune and check.
+restart_stopped
 restic forget --keep-daily "${KEEP_DAILY:-7}" --keep-weekly "${KEEP_WEEKLY:-4}" --keep-monthly "${KEEP_MONTHLY:-6}" --prune
 restic check
-notify "Homelab backup completed: $STAMP"
-echo "Backup completed: $STAMP"
+summary="Homelab backup completed: $STAMP"
+if (( RESTART_FAILED > 0 )); then summary="$summary (WARNING: $RESTART_FAILED container(s) did not restart; check ./homelab status all)"; fi
+notify "$summary"
+echo "$summary"

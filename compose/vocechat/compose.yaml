@@ -4,6 +4,6 @@ services:
     container_name: vocechat-server
     restart: unless-stopped
     ports:
-      - "${VOCECHAT_BIND_IP:-127.0.0.1}:${VOCECHAT_PORT:-3000}:3000"
+      - "${VOCECHAT_BIND_IP:-127.0.0.1}:${VOCECHAT_PORT:-3004}:3000"
     volumes:
       - ../../appdata/vocechat/data:/home/vocechat-server/data

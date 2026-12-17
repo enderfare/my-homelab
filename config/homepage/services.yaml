@@ -1,8 +1,14 @@
+# SERVER-IP is replaced by ./homelab install (or edit appdata/homepage/config/services.yaml by hand).
+# Tiles for projects you did not deploy simply stay unused.
 - Media:
     - Jellyfin:
         href: http://SERVER-IP:8096
         description: Media streaming
         icon: jellyfin.png
+    - Seerr:
+        href: http://SERVER-IP:5055
+        description: Media requests
+        icon: mdi-movie-search
     - Shoko:
         href: http://SERVER-IP:8111
         description: Anime metadata management
@@ -11,6 +17,31 @@
         href: http://SERVER-IP:8000
         description: YouTube archive
         icon: mdi-youtube
+- Automation:
+    - Sonarr:
+        href: http://SERVER-IP:8989
+        description: TV series
+        icon: sonarr.png
+    - Radarr:
+        href: http://SERVER-IP:7878
+        description: Movies
+        icon: radarr.png
+    - Prowlarr:
+        href: http://SERVER-IP:9696
+        description: Indexers
+        icon: prowlarr.png
+    - Bazarr:
+        href: http://SERVER-IP:6767
+        description: Subtitles
+        icon: bazarr.png
+    - qBittorrent:
+        href: http://SERVER-IP:8080
+        description: Downloads (through the VPN)
+        icon: qbittorrent.png
+    - Tdarr:
+        href: http://SERVER-IP:8265
+        description: Media health and transcoding
+        icon: tdarr.png
 - Personal:
     - Kavita:
         href: http://SERVER-IP:5000
@@ -22,8 +53,29 @@
         icon: immich.png
     - Vaultwarden:
         href: https://VAULTWARDEN-URL
-        description: Password manager
+        description: Password manager (needs HTTPS)
         icon: vaultwarden.png
+    - Pingvin Share X:
+        href: http://SERVER-IP:3000
+        description: Temporary file sharing
+        icon: mdi-share-variant
+    - Copyparty:
+        href: http://SERVER-IP:3923
+        description: Web file server
+        icon: mdi-folder-network
+- Community:
+    - VoceChat:
+        href: http://SERVER-IP:3004
+        description: Private chat
+        icon: mdi-chat
+    - Amphitheatre:
+        href: http://SERVER-IP:3005
+        description: Movie-night rooms
+        icon: mdi-theater
+    - Homebrewery:
+        href: http://SERVER-IP:8001
+        description: D&D document editor
+        icon: mdi-book-open-page-variant
 - Operations:
     - Dockge:
         href: http://SERVER-IP:5001
@@ -37,3 +89,15 @@
         href: http://SERVER-IP:3003
         description: Metrics dashboards
         icon: grafana.png
+    - Prometheus:
+        href: http://SERVER-IP:9090
+        description: Metrics store
+        icon: prometheus.png
+    - n8n:
+        href: http://SERVER-IP:5678
+        description: Workflow automation
+        icon: n8n.png
+    - ntfy:
+        href: http://SERVER-IP:8088
+        description: Notifications
+        icon: ntfy.png

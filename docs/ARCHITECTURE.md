@@ -15,9 +15,10 @@ Projects are independently deployed under `compose/<project>/compose.yaml`. Thei
 | `security` | Vaultwarden |
 | `automation` | n8n, ntfy |
 | `observability` | Selected app containers, Prometheus, exporters, Grafana and Uptime Kuma |
-| `communication` | VoceChat and Amphitheatre (separate project networks by default) |
 
-Services attach to `observability` when they need to be reachable by monitoring tools. This is a deliberately shared metrics/control plane; do not attach databases or administrative endpoints to unrelated networks without reason.
+VoceChat, Amphitheatre, Homebrewery and Dockge use their own default project networks and are not members of any shared network.
+
+Services attach to `observability` when they need to be reachable by monitoring tools. This is a deliberately shared metrics/control plane; do not attach databases or administrative endpoints to unrelated networks without reason. Almost every project can reach this network, which is why Dockge (Docker socket) is kept off it and why Prometheus does not enable its reload/quit API. After editing `config/prometheus/prometheus.yml`, reload with `docker kill -s HUP prometheus`.
 
 ## Storage
 

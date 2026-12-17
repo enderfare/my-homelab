@@ -9,15 +9,20 @@ services:
       livekit:
         condition: service_started
     environment:
-      SESSION_SECRET: ${SESSION_SECRET}
+      SESSION_SECRET: ${SESSION_SECRET:?Run ./homelab bootstrap to generate SESSION_SECRET}
       PUBLIC_APP_HOSTNAME: ${PUBLIC_APP_HOSTNAME:-}
       PUBLIC_LIVEKIT_HOSTNAME: ${PUBLIC_LIVEKIT_HOSTNAME:-}
       PUBLIC_OME_HOSTNAME: ${PUBLIC_OME_HOSTNAME:-}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-amphitheatre}
-      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?Run ./homelab bootstrap to generate LIVEKIT_API_SECRET}
+      # Address browsers and phones use to reach LiveKit. Without LIVEKIT_URL the app treats LiveKit as
+      # unconfigured and voice, camera and screen sharing are switched off. Resolution order: explicit
+      # LIVEKIT_URL, then wss://PUBLIC_LIVEKIT_HOSTNAME, then ws://<AMPHITHEATRE_NODE_IP or BIND_IP>:7880.
+      LIVEKIT_URL: "${LIVEKIT_URL:-${PUBLIC_LIVEKIT_HOSTNAME:+wss://}${PUBLIC_LIVEKIT_HOSTNAME:-ws://${AMPHITHEATRE_NODE_IP:-${AMPHITHEATRE_BIND_IP:-127.0.0.1}}:7880}}"
       LIVEKIT_HTTP_URL: http://livekit:7880
       LIVEKIT_METRICS_URL: http://livekit:6789/metrics
-      OME_API_URL: http://ome:8081
+      # This kit does not run OvenMediaEngine. Any OME_API_URL makes the app offer live streaming that cannot work.
+      OME_API_URL: ${OME_API_URL:-}
       OME_API_ACCESS_TOKEN: ${OME_API_ACCESS_TOKEN:-}
       TRUST_PROXY: "false"
       COOKIE_SECURE: "false"
@@ -27,8 +32,8 @@ services:
     volumes:
       - ../../appdata/amphitheatre/data:/app/data
     ports:
-      - "${AMPHITHEATRE_BIND_IP:-127.0.0.1}:3001:3001"
-      - "127.0.0.1:3002:3002"
+      - "${AMPHITHEATRE_BIND_IP:-127.0.0.1}:${AMPHITHEATRE_PORT:-3005}:3001"
+      - "127.0.0.1:${AMPHITHEATRE_ADMIN_PORT:-3006}:3002"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health >/dev/null 2>&1 || exit 1"]
       interval: 10s
@@ -58,9 +63,11 @@ services:
     depends_on:
       valkey:
         condition: service_healthy
-    command: ["--config", "/etc/livekit.yaml"]
+    # --node-ip is the address LiveKit advertises for WebRTC media (rtc.node_ip). Docker would otherwise advertise
+    # the container's private address, which phones and other computers on the LAN cannot reach.
+    command: ["--config", "/etc/livekit.yaml", "--node-ip", "${AMPHITHEATRE_NODE_IP:-${AMPHITHEATRE_BIND_IP:-127.0.0.1}}"]
     environment:
-      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-amphitheatre}: ${LIVEKIT_API_SECRET}"
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-amphitheatre}: ${LIVEKIT_API_SECRET:?Run ./homelab bootstrap to generate LIVEKIT_API_SECRET}"
     volumes:
       - ./livekit.yaml:/etc/livekit.yaml:ro
     ports:

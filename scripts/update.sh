@@ -3,24 +3,31 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TARGET="${1:-all}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -p "$ROOT/rollback/$STAMP"
 
 if [[ "$TARGET" == immich ]]; then
   echo 'Immich is excluded from digest-managed updates because its official upstream Compose bundle is installed separately.' >&2
   echo 'Follow the official Immich upgrade procedure after taking an application-aware backup.' >&2
   exit 2
 fi
+command -v docker >/dev/null 2>&1 || { echo 'Docker CLI required.' >&2; exit 1; }
+
+# A project counts as deployed when Docker still has any container (running or stopped) for it.
+deployed() { [[ -n "$(docker ps -aq --filter "label=com.docker.compose.project=$1" 2>/dev/null)" ]]; }
 
 projects=()
 if [[ "$TARGET" == all ]]; then
   for d in "$ROOT"/compose/*; do
     [[ -f "$d/compose.yaml" ]] || continue
-    [[ "${d##*/}" == immich ]] && { echo 'Skipping Immich; upgrade it using the official procedure.'; continue; }
-    projects+=("${d##*/}")
+    name="${d##*/}"
+    if [[ "$name" == immich ]]; then echo 'Skipping Immich; upgrade it using the official procedure.'; continue; fi
+    # "all" must never start projects you never deployed (for example downloads without VPN credentials).
+    if deployed "$name"; then projects+=("$name"); else echo "Skipping $name: not deployed."; fi
   done
+  (( ${#projects[@]} )) || { echo 'No deployed projects to update.'; exit 0; }
 else
   projects=("$TARGET")
 fi
+mkdir -p "$ROOT/rollback/$STAMP"
 
 for p in "${projects[@]}"; do
   [[ -f "$ROOT/compose/$p/compose.yaml" ]] || { echo "Unknown project: $p" >&2; exit 2; }
@@ -51,7 +58,8 @@ trap rollback ERR
 for p in "${projects[@]}"; do
   rm -f "$ROOT/locks/$p.env"
   "$ROOT/scripts/lock-images.sh" "$p"
-  "$ROOT/scripts/stack" up "$p"
+  # Wait for health checks: a deployment that starts but never becomes healthy must trigger the rollback.
+  HOMELAB_WAIT=true "$ROOT/scripts/stack" up "$p"
 done
 trap - ERR
 echo "Update completed. Previous digest locks saved under rollback/$STAMP."

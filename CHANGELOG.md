@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.2.0 — correctness, portability and tests
+
+### Fixed
+- **Port collisions.** In the "Full homelab" preset four pairs of services published the same default host port (Pingvin/VoceChat 3000, Homepage/Amphitheatre 3001, Uptime Kuma/Amphitheatre console 3002, Tube Archivist/Homebrewery 8000), so `./homelab up all` failed part-way. VoceChat now defaults to 3004, Amphitheatre to 3005 (console 3006) and Homebrewery to 8001, all overridable in `.env`.
+- **Amphitheatre voice, camera and screen sharing.** The app treats LiveKit as unconfigured without `LIVEKIT_URL`, which the template never set; LiveKit also advertised its private container address to LAN clients. `LIVEKIT_URL` and `--node-ip` now follow `AMPHITHEATRE_BIND_IP` (override with `AMPHITHEATRE_NODE_IP`/`LIVEKIT_URL`). `OME_API_URL` is empty because OvenMediaEngine is not part of this kit. Secrets use `:?` guards.
+- **Dockge.** The repository was mounted at `/opt/homelab`, but the Docker daemon resolves bind mounts on the host, so stacks deployed from the Dockge UI bound (and created) non-existent host paths. The repository is now mounted at its real host path (`HOMELAB_ROOT`, written by bootstrap). Dockge is also no longer attached to the shared `observability` network.
+- **Backups.** Services stay down only while files are copied; they are restarted before `restic forget --prune` and `restic check`. Failure notices are sent after the restart so a local ntfy container can deliver them. Transcode and image caches are excluded, old Elasticsearch snapshots are pruned (`KEEP_ES_SNAPSHOTS`), every container ID is recorded before it is stopped, and a container that cannot be restarted is reported in the notice instead of being ignored.
+- **`./homelab lock`** ignored image tags set in a project's `.env` and locked the template default instead; it now locks what you configured.
+- **`./homelab update`** with no argument started projects you had never deployed; it now updates only deployed projects and waits for health checks so an unhealthy deployment triggers the rollback.
+- **`./homelab doctor`** always warned about the Copyparty password (it inspected the tracked template instead of the generated config).
+- The setup wizard printed a literal `\n`, and one failed project aborted the "start now" loop; failures are now collected and reported.
+- `install-immich.sh` fails closed (and removes the download) if upstream's compose file no longer has the port line it restricts to loopback. `install-homebrewery.sh` no longer deletes a tracked file and fetches only the pinned commit.
+- The CI ShellCheck step could not pass: `shellcheck` exits non-zero on seven of the original scripts (checked with 0.9.0, the version Ubuntu 24.04 ships). All scripts are now clean under `shellcheck -x`, and CI runs it that way.
+
+### Added
+- **Optional NVIDIA support.** The GPU reservation moved into `compose.nvidia.yaml` overlays for `media` and `tdarr`, selected by `HOMELAB_GPU=auto|nvidia|none`, so the kit starts on hosts without an NVIDIA GPU.
+- `./homelab up` refuses to start a project whose `.env` still contains `CHANGE_ME_*`, `REPLACE_WITH_*` or `AUTO` placeholders (override: `HOMELAB_ALLOW_PLACEHOLDERS=true`); `up all` keeps going and reports failures at the end.
+- Timezone defaults to the host timezone (bootstrap and the Immich installer) instead of a hard-coded one.
+- Wizard asks for the LAN IP used by VoceChat and Amphitheatre; Homepage template lists every service in the kit.
+- `scripts/projects.sh` is the single project list shared by `stack`, the wizard and backups.
+- Tests: static consistency checks (project registry, port collisions, PORTS.md coverage, env templates, bootstrap placeholders) and behaviour tests for backup, stack, lock, update, doctor and bootstrap that run against stubbed `docker`, `restic` and `curl`.
+- Dependabot for GitHub Actions.
+
+### Upgrading from 2.1.0
+- Existing `.env` files keep their explicit values: `VOCECHAT_PORT=3000` and `HOMEBREWERY_PORT=8000` stay as they are (edit them to adopt the new defaults), and your `TZ` is untouched.
+- Amphitheatre's web UI and console move to host ports 3005 and 3006 unless you add `AMPHITHEATRE_PORT=3001` and `AMPHITHEATRE_ADMIN_PORT=3002` to its `.env`.
+- Re-run `./homelab bootstrap` (it adds `HOMELAB_ROOT` to `compose/management/.env`), then `./homelab up management` to recreate Dockge with the corrected mount. Uptime Kuma checks that reached Dockge by container name stop working because it left the shared network; use the host address.
+- Re-run `./homelab up monitoring` once so Prometheus restarts without the lifecycle API.
+- NVIDIA hosts keep GPU acceleration for CLI deployments through `HOMELAB_GPU=auto`. Deployments started from the Dockge UI no longer include the GPU; see `docs/NVIDIA.md`.
+
+### Changed
+- Prometheus no longer enables `--web.enable-lifecycle`; reload with `docker kill -s HUP prometheus`.
+- README no longer claims tags are version-pinned until you lock them; docs describe the secure-context limit for LAN voice/video.
+
+## 2.1.0 — communication and creative tools
+
+- Add VoceChat for persistent lightweight group chat.
+- Add Amphitheatre with LiveKit and Valkey for LAN-first temporary rooms, voice and screen sharing.
+- Add Homebrewery with MongoDB and a pinned upstream source installer.
+- Add movie-night and D&D presets to the setup wizard.
+- Include chat and Homebrewery persistent data in application-aware backups.
+- Remove Matrix/Element from the planned service catalog; it is not included in this release.
+
 ## 2.0.0
 
 - Add a guided installer with presets, per-project selection and host preflight.
@@ -10,13 +53,3 @@
 - Add Prometheus, Grafana, Uptime Kuma, cAdvisor, Node Exporter and optional NVIDIA DCGM metrics.
 - Add Tdarr staging workflow, Dockge and Homepage.
 - Add GitHub Actions validation, issue/PR templates, contribution guidance and a private-by-default GitHub publisher.
-
-
-## 2.1.0 — communication and creative tools
-
-- Add VoceChat for persistent lightweight group chat.
-- Add Amphitheatre with LiveKit and Valkey for LAN-first temporary rooms, voice and screen sharing.
-- Add Homebrewery with MongoDB and a pinned upstream source installer.
-- Add movie-night and D&D presets to the setup wizard.
-- Include chat and Homebrewery persistent data in application-aware backups.
-- Remove Matrix/Element from the planned service catalog; it is not included in this release.

@@ -16,6 +16,7 @@ RESTIC_PASSWORD_FILE=/etc/homelab-restic/password
 KEEP_DAILY=7
 KEEP_WEEKLY=4
 KEEP_MONTHLY=6
+KEEP_ES_SNAPSHOTS=3
 # Optional ntfy notification:
 NTFY_URL=http://127.0.0.1:8088
 NTFY_TOPIC=homelab-backup-change-this
@@ -38,11 +39,11 @@ sudo bash -c 'set -a; source /etc/homelab-restic/env; set +a; restic init'
 sudo RESTIC_ENV_FILE=/etc/homelab-restic/env /srv/homelab/homelab backup
 ```
 
-The helper backs up Compose files, configuration, appdata, lock files, secrets, source scripts/docs, photos, books, shared files and the Elasticsearch snapshot repository. If Immich is running, it exports PostgreSQL with `pg_dumpall`. If Tube Archivist Elasticsearch is running, it registers the mounted `/snapshots` filesystem repository and creates an authenticated Elasticsearch snapshot. It then briefly stops containers whose Compose working directory belongs to this repository, so SQLite and other file-backed application data are quiescent during the Restic copy. Previously running containers are restarted after backup. Raw Immich PostgreSQL and Elasticsearch data directories are excluded; their native dumps/snapshots are included instead.
+The helper backs up Compose files, configuration, appdata, lock files, secrets, source scripts/docs, photos, books, shared files and the Elasticsearch snapshot repository. If Immich is running, it exports PostgreSQL with `pg_dumpall`. If Tube Archivist Elasticsearch is running, it registers the mounted `/snapshots` filesystem repository and creates an authenticated Elasticsearch snapshot. It then briefly stops the running containers of this kit's Compose projects (matched by Compose project name, so CLI and Dockge-created projects are both covered), so SQLite and other file-backed application data are quiescent during the Restic copy. The containers are restarted as soon as the copy finishes, before the repository is pruned and verified, so a long `restic forget --prune` or `restic check` does not extend the downtime. Rebuildable caches (`appdata/jellyfin/cache`, `appdata/tdarr/transcode`) are not backed up. Raw Immich PostgreSQL and Elasticsearch data directories are excluded; their native dumps/snapshots are included instead.
 
-The Elasticsearch snapshot step requires the host `curl` command and a reachable Docker bridge IP for `archivist-es`. The script fails rather than silently claiming a successful backup if the snapshot cannot be created.
+The Elasticsearch snapshot step requires the host `curl` command and a reachable Docker bridge IP for `archivist-es`. The script fails rather than silently claiming a successful backup if the snapshot cannot be created. After a successful snapshot only the newest `KEEP_ES_SNAPSHOTS` (default 3) snapshots are kept, so `backups/elasticsearch` cannot grow without bound.
 
-**Downtime:** the container-quiescing phase briefly interrupts all running Compose projects managed from this repository. Schedule backups during a quiet period. Large media and YouTube archives are omitted by default; set `BACKUP_INCLUDE_LARGE_MEDIA=true` to include them.
+**Downtime:** the file copy briefly interrupts all running Compose projects managed from this repository. Schedule backups during a quiet period.
 
 Large media and YouTube archives are omitted by default. Set `BACKUP_INCLUDE_LARGE_MEDIA=true` in the Restic environment if you intentionally want them included; budget storage accordingly.
 

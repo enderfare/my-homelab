@@ -6,7 +6,7 @@ services:
     environment:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
-      TZ: ${TZ:-Europe/Madrid}
+      TZ: ${TZ:-Etc/UTC}
     volumes:
       - ../../appdata/sonarr:/config
       - ../../data:/data
@@ -21,7 +21,7 @@ services:
     environment:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
-      TZ: ${TZ:-Europe/Madrid}
+      TZ: ${TZ:-Etc/UTC}
     volumes:
       - ../../appdata/radarr:/config
       - ../../data:/data
@@ -36,7 +36,7 @@ services:
     environment:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
-      TZ: ${TZ:-Europe/Madrid}
+      TZ: ${TZ:-Etc/UTC}
     volumes:
       - ../../appdata/prowlarr:/config
     ports:
@@ -50,7 +50,7 @@ services:
     environment:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
-      TZ: ${TZ:-Europe/Madrid}
+      TZ: ${TZ:-Etc/UTC}
     volumes:
       - ../../appdata/bazarr:/config
       - ../../data:/data
@@ -76,7 +76,7 @@ services:
       OPENVPN_PASSWORD: ${OPENVPN_PASSWORD:-}
       SERVER_COUNTRIES: ${VPN_SERVER_COUNTRIES:-}
       FIREWALL_INPUT_PORTS: "8080"
-      TZ: ${TZ:-Europe/Madrid}
+      TZ: ${TZ:-Etc/UTC}
     ports:
       - "${HOST_BIND_IP:-127.0.0.1}:8080:8080"
     healthcheck:
@@ -98,7 +98,7 @@ services:
     environment:
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
-      TZ: ${TZ:-Europe/Madrid}
+      TZ: ${TZ:-Etc/UTC}
       WEBUI_PORT: 8080
       TORRENTING_PORT: 6881
     volumes:

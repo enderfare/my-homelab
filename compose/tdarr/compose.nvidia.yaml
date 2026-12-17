@@ -1,0 +1,17 @@
+# NVIDIA GPU workers for Tdarr. ./homelab layers this file on top of compose.yaml when HOMELAB_GPU=nvidia,
+# or when HOMELAB_GPU=auto (the default) and an NVIDIA GPU plus the Docker NVIDIA runtime are present.
+# Dockge deploys read compose.yaml only (CPU) unless COMPOSE_FILE=compose.yaml:compose.nvidia.yaml is set in .env.
+services:
+  tdarr:
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: all
+      NVIDIA_VISIBLE_DEVICES: all
+      transcodegpuWorkers: ${TDARR_GPU_WORKERS:-1}
+      healthcheckgpuWorkers: ${TDARR_GPU_CHECK_WORKERS:-1}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

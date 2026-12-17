@@ -17,7 +17,6 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-30d}
-      - --web.enable-lifecycle
     volumes:
       - ../../config/prometheus:/etc/prometheus:ro
       - ../../appdata/prometheus:/prometheus
