@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.3.0 — music, tracking and anime
+
+### Added
+- `music` project: **Maloja** (scrobble database) and **Multi-Scrobbler** (feeds it from Jellyfin, Spotify and more). Bootstrap generates the Maloja admin password and an API key and seeds the key into Maloja's key store, so scrobbling works on first start; Jellyfin and other sources are enabled by setting variables in `compose/music/.env`.
+- `yamtrack` project: **Yamtrack** (anime, manga, movie, TV, game and book tracker) with Redis. Jellyfin can post webhooks to it over the shared `media` network.
+- `seanime` project: **Seanime** anime server. The project publishes no Docker image, so the kit uses the community image `ethxn/seanime` (source reviewed; pin it with `./homelab lock seanime`). The anime library and downloads are mounted read-only by default (`SEANIME_LIBRARY_MODE`), it reaches qBittorrent at `gluetun:8080`, and it has an optional NVIDIA overlay.
+- Wizard presets "Anime & tracking" and "Music scrobbling"; "Full homelab" is now preset 9 and "Custom selection" preset 10.
+- Homepage tiles, `docs/MUSIC-TRACKING-ANIME.md` (setup, integrations, Uptime Kuma monitor addresses), and a `./homelab doctor` check for a Maloja key store that lacks the Multi-Scrobbler key.
+- Tests for the new wiring, and bootstrap tests for the new directories and key seeding.
+
+Uptime Kuma was already part of the `monitoring` project, so it was not added a second time.
+
+### Notes
+- New host ports: Seanime 43211, Yamtrack 8002, Maloja 42010, Multi-Scrobbler 9078 (none collide with existing ones).
+- Seanime's built-in torrent streaming does not use the VPN; torrents added through qBittorrent do.
+
 ## 2.2.0 — correctness, portability and tests
 
 ### Fixed

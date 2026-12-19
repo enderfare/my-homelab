@@ -24,5 +24,9 @@ Always check current upstream release notes before deploying or upgrading. Conta
 - Uptime Kuma: https://github.com/louislam/uptime-kuma
 - Prometheus: https://prometheus.io/docs/
 - Grafana: https://grafana.com/docs/grafana/latest/
+- Seanime (no official Docker image; community image source): https://github.com/5rahim/seanime and https://github.com/hawwwwwk/seanime-docker
+- Maloja: https://github.com/krateng/maloja
+- Multi-Scrobbler: https://foxxmd.github.io/multi-scrobbler/
+- Yamtrack: https://github.com/FuzzyGrim/Yamtrack
 - Restic: https://restic.readthedocs.io/
 - NVIDIA Container Toolkit: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/

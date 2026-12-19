@@ -6,6 +6,9 @@ layout:
   Automation:
     style: row
     columns: 3
+  Tracking:
+    style: row
+    columns: 3
   Personal:
     style: row
     columns: 3

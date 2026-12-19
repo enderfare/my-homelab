@@ -23,6 +23,14 @@ Set `TZ` in project `.env` files to your IANA timezone. Bootstrap sets `PUID`/`P
 Bootstrap generates high-entropy values for supported services and writes `.env` files with mode `0600`. Keep `secrets/`, `.env` files, and Restic credentials outside version control. Copy backup password material to a separate safe location; a backup repository without its password cannot be decrypted.
 
 
+## Music, tracking and anime
+
+- **Maloja** and **Multi-Scrobbler** (`music`): `./homelab bootstrap` generates the Maloja admin password and an API key, and writes that key to `appdata/maloja/apikeys.yml` so Multi-Scrobbler can scrobble on first start. Add your sources (for example `JELLYFIN_URL`, `JELLYFIN_APIKEY`, `JELLYFIN_USER`) to `compose/music/.env`; only the variables you set are passed to the container.
+- **Yamtrack**: sign-ups are open until you create your account, then set `YAMTRACK_REGISTRATION=false`. Behind a reverse proxy set `YAMTRACK_URLS` to the public URL. Optional provider keys (`TMDB_API`, `MAL_API`, ...) go in `compose/yamtrack/.env`.
+- **Seanime**: `SEANIME_LIBRARY_MODE=ro` (default) lets it scan and play but never modify `data/media/anime` and `data/downloads`; `rw` allows deleting and moving files from its UI. It joins the `downloads` network so it can reach qBittorrent at `gluetun:8080`.
+
+See `docs/MUSIC-TRACKING-ANIME.md` for setup steps.
+
 ## Chat and creative applications
 
 - **VoceChat** persists group conversations. Its free community edition is limited to 20 members. It binds to loopback by default; set `VOCECHAT_BIND_IP` to the server's LAN IP for local-network clients.

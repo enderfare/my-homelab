@@ -1,0 +1,60 @@
+services:
+  yamtrack:
+    image: ${IMAGE_YAMTRACK:-ghcr.io/fuzzygrim/yamtrack:latest}
+    container_name: yamtrack
+    restart: unless-stopped
+    depends_on:
+      yamtrack-redis:
+        condition: service_healthy
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+      SECRET: ${YAMTRACK_SECRET:?Run ./homelab bootstrap to generate YAMTRACK_SECRET}
+      REDIS_URL: redis://yamtrack-redis:6379
+      REGISTRATION: ${YAMTRACK_REGISTRATION:-true}
+      # Public URL(s) when served through a reverse proxy (comma separated); not needed for direct access.
+      URLS: ${YAMTRACK_URLS:-}
+      # Optional metadata and import provider keys. A variable with no value is forwarded only when it is
+      # set in .env: Yamtrack ships working defaults for some of them, which an empty value would override.
+      TMDB_API:
+      TVDB_API:
+      MAL_API:
+      IGDB_ID:
+      IGDB_SECRET:
+      STEAM_API_KEY:
+      HARDCOVER_API:
+      COMICVINE_API:
+      BGG_API_TOKEN:
+      TRAKT_API:
+      TRAKT_API_SECRET:
+      ANILIST_ID:
+      ANILIST_SECRET:
+      SIMKL_ID:
+      SIMKL_SECRET:
+    volumes:
+      - ../../appdata/yamtrack/db:/yamtrack/db
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:${YAMTRACK_PORT:-8002}:8000"
+    # The image has its own health check. media lets Jellyfin send webhooks to http://yamtrack:8000.
+    networks: [default, media, observability]
+
+  yamtrack-redis:
+    image: ${IMAGE_YAMTRACK_REDIS:-redis:8-alpine}
+    container_name: yamtrack-redis
+    restart: unless-stopped
+    volumes:
+      - ../../appdata/yamtrack/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  media:
+    external: true
+    name: media
+  observability:
+    external: true
+    name: observability

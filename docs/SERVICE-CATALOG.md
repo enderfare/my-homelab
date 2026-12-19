@@ -2,7 +2,18 @@
 
 ## Included in this repository
 
-Jellyfin, Shoko, Seerr, Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent, Tube Archivist, Redis, Elasticsearch, Kavita, Immich (official upstream bundle), Pingvin Share X, Copyparty, Tdarr, Vaultwarden, Dockge, Homepage, Uptime Kuma, Prometheus, Grafana, Node Exporter, cAdvisor, NVIDIA DCGM Exporter, n8n, ntfy, VoceChat, Amphitheatre (with LiveKit and Valkey), and Homebrewery (with MongoDB).
+Jellyfin, Shoko, Seerr, Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent, Tube Archivist, Redis, Elasticsearch, Kavita, Immich (official upstream bundle), Pingvin Share X, Copyparty, Tdarr, Vaultwarden, Dockge, Homepage, Uptime Kuma, Prometheus, Grafana, Node Exporter, cAdvisor, NVIDIA DCGM Exporter, n8n, ntfy, VoceChat, Amphitheatre (with LiveKit and Valkey), Homebrewery (with MongoDB), Seanime, Maloja, Multi-Scrobbler, and Yamtrack (with Redis).
+
+## Music, tracking and anime
+
+| Application | Role | Notes |
+|---|---|---|
+| Seanime | Anime media server and AniList manager | The project publishes no Docker image; this kit uses a community image that builds the upstream source. The anime library is mounted read-only by default. |
+| Maloja | Self-hosted music scrobble database | Pinned to the `py` tag as its maintainer recommends; SQLite data under `appdata/maloja`. |
+| Multi-Scrobbler | Collects plays from Jellyfin, Spotify and others and scrobbles them to Maloja (and optionally Last.fm or ListenBrainz) | Official image; configured through `compose/music/.env` or JSON files under `appdata/multi-scrobbler`. |
+| Yamtrack | Tracks anime, manga, movies, TV, games, books and more | Official image with Redis; SQLite data under `appdata/yamtrack/db`. |
+
+Uptime Kuma, the availability monitor, is already part of the `monitoring` project; see `docs/MUSIC-TRACKING-ANIME.md` for the monitor addresses of these services.
 
 ## Communication and creative tools
 

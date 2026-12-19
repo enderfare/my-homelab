@@ -6,6 +6,9 @@ source "$ROOT/scripts/projects.sh"
 DESCRIPTIONS=(
   "Jellyfin + Shoko + Seerr. Shokofin is installed as a Jellyfin plugin."
   "Sonarr, Radarr, Prowlarr, Bazarr, Gluetun and qBittorrent. VPN credentials are mandatory before starting."
+  "Seanime anime media server with AniList integration. Unofficial community image; the anime library is mounted read-only."
+  "Maloja scrobble database plus Multi-Scrobbler (Jellyfin, Spotify and more feed it). Bootstrap seeds the shared API key."
+  "Yamtrack tracker for anime, manga, movies, shows, games and books, with Redis. Sign-ups stay open until you create your account."
   "Tube Archivist, Redis and Elasticsearch. Requires vm.max_map_count=262144 and sufficient RAM."
   "Kavita for manga, comics and ebooks."
   "Immich photos and videos; downloads the official upstream Compose bundle during installation."
@@ -40,9 +43,11 @@ echo '  3) Personal cloud     (books, immich, file-sharing, file-server, securit
 echo '  4) Administration     (management, monitoring, automation)'
 echo '  5) Movie night        (media, vocechat, amphitheatre)'
 echo '  6) D&D creative       (homebrewery, books)'
-echo '  7) Full homelab       (all projects)'
-echo '  8) Custom selection'
-read -r -p 'Choose a preset [1-8]: ' preset
+echo '  7) Anime & tracking   (media, seanime, yamtrack)'
+echo '  8) Music scrobbling   (media, music)'
+echo '  9) Full homelab       (all projects)'
+echo ' 10) Custom selection'
+read -r -p 'Choose a preset [1-10]: ' preset
 case "$preset" in
   1) selected=(media books youtube);;
   2) selected=(media downloads);;
@@ -50,8 +55,10 @@ case "$preset" in
   4) selected=(management monitoring automation);;
   5) selected=(media vocechat amphitheatre);;
   6) selected=(homebrewery books);;
-  7) selected=("${PROJECTS[@]}");;
-  8)
+  7) selected=(media seanime yamtrack);;
+  8) selected=(media music);;
+  9) selected=("${PROJECTS[@]}");;
+  10)
     for i in "${!PROJECTS[@]}"; do printf '  %2d) %-14s %s\n' "$((i+1))" "${PROJECTS[$i]}" "${DESCRIPTIONS[$i]}"; done
     read -r -p 'Enter project numbers separated by spaces (e.g. 1 4 10): ' picks
     read -r -a pick_array <<< "$picks"
@@ -86,6 +93,9 @@ if [[ " ${selected[*]} " == *' management '* ]]; then echo 'SECURITY: Dockge mou
 if [[ " ${selected[*]} " == *' tdarr '* ]]; then echo 'SAFETY: Tdarr source media is read-only and output goes to data/tdarr-staging. Test before promoting files.'; fi
 if [[ " ${selected[*]} " == *' vocechat '* ]]; then echo 'VoceChat free community edition is limited to 20 members. Its web port is loopback-only until you enter a LAN IP below.'; fi
 if [[ " ${selected[*]} " == *' amphitheatre '* ]]; then echo 'Amphitheatre local mode needs TCP 3005, 7880, 7881 and UDP 7882 reachable from clients. Browsers only allow microphone, camera and screen sharing on HTTPS or localhost; see docs/MOVIE-NIGHT.md.'; fi
+if [[ " ${selected[*]} " == *' seanime '* ]]; then echo 'Seanime uses an unofficial community image and mounts your anime library read-only. Its built-in torrent streaming does not use the VPN; see docs/MUSIC-TRACKING-ANIME.md.'; fi
+if [[ " ${selected[*]} " == *' music '* ]]; then echo 'Music: bootstrap seeds the Maloja API key. Add your sources (for example JELLYFIN_URL, JELLYFIN_APIKEY, JELLYFIN_USER) to compose/music/.env; see docs/MUSIC-TRACKING-ANIME.md.'; fi
+if [[ " ${selected[*]} " == *' yamtrack '* ]]; then echo 'Yamtrack sign-ups stay open until you create your account; then set YAMTRACK_REGISTRATION=false in compose/yamtrack/.env.'; fi
 if [[ " ${selected[*]} " == *' homebrewery '* && ! -f "$ROOT/sources/homebrewery/Dockerfile" ]]; then
   read -r -p 'Fetch the pinned Homebrewery source now? [Y/n] ' answer
   if [[ "$answer" =~ ^[Nn]$ ]]; then

@@ -51,6 +51,13 @@ if [[ -f "$management_env" ]]; then
   if [[ "$recorded" == "$ROOT" ]]; then ok "Dockge HOMELAB_ROOT matches this checkout"
   else warn "compose/management/.env HOMELAB_ROOT is '${recorded:-unset}', not $ROOT; run ./homelab bootstrap so Dockge bind mounts resolve"; fi
 fi
+music_env="$ROOT/compose/music/.env"
+if [[ -f "$music_env" ]]; then
+  maloja_key="$(grep -E '^MALOJA_API_KEY=' "$music_env" | tail -n1 | cut -d= -f2- || true)"
+  if [[ -n "$maloja_key" && "$maloja_key" != CHANGE_ME_* ]] && ! grep -qF "$maloja_key" "$ROOT/appdata/maloja/apikeys.yml" 2>/dev/null; then
+    warn "Maloja's key store lacks the Multi-Scrobbler API key; run ./homelab bootstrap, then ./homelab restart music (or add the key in Maloja's settings)"
+  fi
+fi
 if [[ "$docker_ready" == true ]] && docker compose version >/dev/null 2>&1; then
   if "$ROOT/scripts/validate-compose.sh"; then ok "Compose templates validate"; else fail "One or more Compose templates failed validation"; fi
 fi

@@ -6,8 +6,8 @@ Projects are independently deployed under `compose/<project>/compose.yaml`. Thei
 
 | Network | Intended members |
 |---|---|
-| `media` | Jellyfin, Shoko, Seerr, Sonarr, Radarr, Bazarr, Tdarr |
-| `downloads` | Sonarr, Radarr, Prowlarr, Gluetun; qBittorrent shares Gluetun network namespace |
+| `media` | Jellyfin, Shoko, Seerr, Sonarr, Radarr, Bazarr, Tdarr, Multi-Scrobbler, Yamtrack |
+| `downloads` | Sonarr, Radarr, Prowlarr, Gluetun, Seanime; qBittorrent shares Gluetun network namespace |
 | `youtube` | Tube Archivist, Redis, Elasticsearch |
 | `books` | Kavita |
 | `sharing` | Pingvin Share X |
@@ -16,7 +16,7 @@ Projects are independently deployed under `compose/<project>/compose.yaml`. Thei
 | `automation` | n8n, ntfy |
 | `observability` | Selected app containers, Prometheus, exporters, Grafana and Uptime Kuma |
 
-VoceChat, Amphitheatre, Homebrewery and Dockge use their own default project networks and are not members of any shared network.
+VoceChat, Amphitheatre, Homebrewery and Dockge use their own default project networks and are not members of any shared network. Maloja and the Redis instance of Yamtrack are reachable only inside their own project network.
 
 Services attach to `observability` when they need to be reachable by monitoring tools. This is a deliberately shared metrics/control plane; do not attach databases or administrative endpoints to unrelated networks without reason. Almost every project can reach this network, which is why Dockge (Docker socket) is kept off it and why Prometheus does not enable its reload/quit API. After editing `config/prometheus/prometheus.yml`, reload with `docker kill -s HUP prometheus`.
 

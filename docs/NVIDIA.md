@@ -4,7 +4,7 @@ GPU acceleration is optional. Jellyfin and Tdarr run on the CPU unless the NVIDI
 
 ## How the overlay is chosen
 
-`compose/media/` and `compose/tdarr/` each ship a `compose.nvidia.yaml` that `./homelab` layers on top of `compose.yaml`. The `HOMELAB_GPU` setting (in the project's `.env`, or in your shell) controls it:
+`compose/media/`, `compose/tdarr/` and `compose/seanime/` each ship a `compose.nvidia.yaml` that `./homelab` layers on top of `compose.yaml`. The `HOMELAB_GPU` setting (in the project's `.env`, or in your shell) controls it:
 
 - `auto` (default): use the overlay when `nvidia-smi` exists and Docker reports an `nvidia` runtime.
 - `nvidia`: always use it (the container fails to start if the runtime is missing).

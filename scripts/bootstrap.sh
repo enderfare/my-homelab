@@ -24,9 +24,13 @@ for d in \
   tubearchivist/cache tubearchivist/redis tubearchivist/es kavita \
   pingvin-share-x/data pingvin-share-x/images tdarr/server tdarr/configs tdarr/logs tdarr/transcode \
   vaultwarden dockge homepage/config copyparty/config uptime-kuma prometheus grafana n8n ntfy/cache ntfy/config \
-  vocechat/data amphitheatre/data amphitheatre/valkey homebrewery/mongo; do
+  vocechat/data amphitheatre/data amphitheatre/valkey homebrewery/mongo \
+  seanime maloja multi-scrobbler yamtrack/db yamtrack/redis; do
   mkdir -p "$ROOT/appdata/$d"
 done
+# Maloja and Multi-Scrobbler run as PUID:PGID but do not repair ownership themselves, so when bootstrap runs
+# through sudo their (new, empty) directories must be handed to that user.
+if [[ "$(id -u)" == 0 ]]; then chown "$PUID_VALUE:$PGID_VALUE" "$ROOT/appdata/maloja" "$ROOT/appdata/multi-scrobbler"; fi
 
 while IFS= read -r -d '' example; do
   target="${example%.example}"
@@ -77,6 +81,9 @@ replacements = {
     'N8N_ENCRYPTION_KEY': secrets.token_hex(32),
     'SESSION_SECRET': secrets.token_hex(32),
     'LIVEKIT_API_SECRET': secrets.token_hex(32),
+    'MALOJA_FORCE_PASSWORD': secrets.token_urlsafe(24),
+    'MALOJA_API_KEY': secrets.token_hex(32),
+    'YAMTRACK_SECRET': secrets.token_urlsafe(50),
 }
 placeholders = {
     'PUID': 'AUTO', 'PGID': 'AUTO', 'TZ': 'AUTO',
@@ -87,6 +94,9 @@ placeholders = {
     'N8N_ENCRYPTION_KEY': 'CHANGE_ME_N8N_ENCRYPTION_KEY',
     'SESSION_SECRET': 'CHANGE_ME_SESSION_SECRET',
     'LIVEKIT_API_SECRET': 'CHANGE_ME_LIVEKIT_API_SECRET',
+    'MALOJA_FORCE_PASSWORD': 'CHANGE_ME_MALOJA_PASSWORD',
+    'MALOJA_API_KEY': 'CHANGE_ME_MALOJA_API_KEY',
+    'YAMTRACK_SECRET': 'CHANGE_ME_YAMTRACK_SECRET',
 }
 # Derived values are refreshed on every run so moving the repository cannot leave them stale.
 # Dockge mounts the repository at the same absolute path as on the host (see compose/management).
@@ -109,6 +119,23 @@ for env in (root / 'compose').glob('*/.env'):
         out.append(f"HOMELAB_ROOT={forced['HOMELAB_ROOT']}")
     env.write_text('\n'.join(out) + '\n')
     env.chmod(0o600)
+
+# Seed Maloja's API key store with the key Multi-Scrobbler uses, so scrobbling works on first start.
+# The store is a flat YAML mapping (name: key); an existing file is only ever appended to. Maloja reads it
+# at startup, so a Maloja that is already running needs a restart (./homelab restart music).
+music_env = root / 'compose/music/.env'
+maloja_keys = root / 'appdata/maloja/apikeys.yml'
+if music_env.exists():
+    key = next((l.split('=', 1)[1] for l in music_env.read_text().splitlines() if l.startswith('MALOJA_API_KEY=')), '')
+    if key and not key.startswith('CHANGE_ME_'):
+        existing = maloja_keys.read_text() if maloja_keys.exists() else ''
+        if not any(l.split(':', 1)[0].strip() == 'multi-scrobbler' for l in existing.splitlines()):
+            maloja_keys.parent.mkdir(parents=True, exist_ok=True)
+            separator = '' if not existing or existing.endswith('\n') else '\n'
+            maloja_keys.write_text(existing + separator + f'multi-scrobbler: "{key}"\n')
+            maloja_keys.chmod(0o600)
+            if os.geteuid() == 0:
+                os.chown(maloja_keys, int(sys.argv[2]), int(sys.argv[3]))
 
 # Generate a strong Copyparty admin password once; never overwrite user edits.
 config = root / 'appdata/copyparty/config/copyparty.conf'

@@ -13,6 +13,10 @@ All web interfaces bind to `127.0.0.1` by default. Change bind addresses deliber
 | Bazarr | 6767 | localhost |
 | qBittorrent Web UI | 8080 | Published by Gluetun |
 | Tube Archivist | 8000 | localhost |
+| Seanime | 43211 | localhost; unofficial community image |
+| Yamtrack | 8002 | localhost; its Redis is internal |
+| Maloja | 42010 | localhost |
+| Multi-Scrobbler | 9078 | localhost |
 | Kavita | 5000 | localhost |
 | Pingvin Share X | 3000 | localhost |
 | Copyparty | 3923 | localhost |

@@ -12,6 +12,9 @@ A modular, Linux-first Docker Compose homelab repository for media, anime, books
 |---|---|---|
 | `media` | Jellyfin, Shoko, Seerr | Streaming, anime metadata and requests |
 | `downloads` | Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent | Media automation; qBittorrent shares Gluetun's network namespace |
+| `seanime` | Seanime | Anime media server and AniList manager; unofficial community image, library mounted read-only |
+| `music` | Maloja, Multi-Scrobbler | Self-hosted scrobble database and the scrobbler that feeds it from Jellyfin, Spotify and more |
+| `yamtrack` | Yamtrack, Redis | Tracker for anime, manga, movies, TV, games and books |
 | `youtube` | Tube Archivist, Redis, Elasticsearch | YouTube archive and search |
 | `books` | Kavita | Manga, comics and ebooks |
 | `immich` | Official upstream Immich bundle | Photo and video library; installed separately |
@@ -39,7 +42,7 @@ Shokofin is a **Jellyfin plugin**, not a separate container. VoceChat and Amphit
    chmod +x homelab scripts/*.sh scripts/stack
    ```
 
-3. Run the guided setup (includes Media, Movie Night and D&D presets):
+3. Run the guided setup (includes Media, Movie Night, D&D, Anime & tracking and Music presets):
 
    ```bash
    ./homelab install
@@ -133,6 +136,7 @@ To publish this checkout to your own GitHub account, install the [GitHub CLI](ht
 - `docs/REMOTE-ACCESS.md` — Tailscale and HTTPS guidance.
 - `docs/NVIDIA.md` — NVIDIA Container Toolkit and GPU usage.
 - `docs/MEDIA-WORKFLOWS.md` — Shoko, Jellyfin, downloads and Tdarr workflow.
+- `docs/MUSIC-TRACKING-ANIME.md` — Maloja, Multi-Scrobbler, Yamtrack and Seanime, plus Uptime Kuma monitors for them.
 - `docs/BACKUPS.md` — Restic repository, database exports and retention.
 - `docs/RESTORE.md` — cautious restore procedure.
 - `docs/PORTS.md` — local port inventory.

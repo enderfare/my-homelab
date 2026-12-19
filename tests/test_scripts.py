@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 REAL_TOOLS = ('bash', 'env', 'sh', 'date', 'dirname', 'basename', 'mkdir', 'rm', 'cp', 'mv', 'touch', 'chmod',
               'find', 'python3', 'grep', 'sed', 'tail', 'head', 'cut', 'cat', 'sha256sum', 'uname', 'id',
-              'tr', 'sort', 'awk', 'ls', 'openssl', 'hostname', 'wc')
+              'tr', 'sort', 'awk', 'ls', 'openssl', 'hostname', 'wc', 'chown')
 
 DOCKER_STUB = r'''
 echo "docker $*" >> "$STUB_LOG"
@@ -412,6 +412,13 @@ class DoctorTests(unittest.TestCase):
         self.assertIn('No NVIDIA GPU detected', result.stdout)
         self.assertNotIn('[WARN] NVIDIA', result.stdout)
 
+    def test_maloja_key_store_mismatch_is_flagged(self):
+        warning = "Maloja's key store lacks"
+        self.sb.fill_env('music', MALOJA_API_KEY='k' * 64)
+        self.assertIn(warning, self.doctor().stdout)
+        self.sb.write('appdata/maloja/apikeys.yml', 'multi-scrobbler: "' + 'k' * 64 + '"\n')
+        self.assertNotIn(warning, self.doctor().stdout)
+
     def test_stale_dockge_root_is_flagged(self):
         self.sb.fill_env('management', HOMELAB_ROOT='/somewhere/else')
         self.assertIn('HOMELAB_ROOT', self.doctor().stdout)
@@ -453,6 +460,29 @@ class BootstrapTests(unittest.TestCase):
                     continue  # VPN credentials are the user's to provide
                 value = line.split('=', 1)[1] if '=' in line and not line.startswith('#') else ''
                 self.assertFalse(value.startswith(('CHANGE_ME_', 'REPLACE_WITH_')) or value == 'AUTO', f'{env}: {line}')
+
+    def test_new_project_directories_are_created(self):
+        self.bootstrap()
+        for rel in ('seanime', 'maloja', 'multi-scrobbler', 'yamtrack/db', 'yamtrack/redis'):
+            self.assertTrue((self.sb.root / 'appdata' / rel).is_dir(), rel)
+
+    def test_maloja_key_store_is_seeded_with_the_multi_scrobbler_key(self):
+        self.bootstrap()
+        key = self.env('music')['MALOJA_API_KEY']
+        self.assertEqual(len(key), 64)
+        keys = self.sb.root / 'appdata/maloja/apikeys.yml'
+        self.assertEqual(keys.read_text(), f'multi-scrobbler: "{key}"\n')
+        self.assertEqual(keys.stat().st_mode & 0o777, 0o600)
+        self.bootstrap()  # running again must not duplicate or change it
+        self.assertEqual(keys.read_text(), f'multi-scrobbler: "{key}"\n')
+
+    def test_existing_maloja_keys_are_kept_and_ours_is_appended(self):
+        keys = self.sb.write('appdata/maloja/apikeys.yml', 'default: abc123')  # no trailing newline
+        self.bootstrap()
+        lines = keys.read_text().splitlines()
+        self.assertEqual(lines[0], 'default: abc123')
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines[1].startswith('multi-scrobbler: "'))
 
     def test_rerun_keeps_secrets_but_refreshes_the_repository_path(self):
         self.bootstrap()
