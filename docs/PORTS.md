@@ -14,6 +14,11 @@ All web interfaces bind to `127.0.0.1` by default. Change bind addresses deliber
 | qBittorrent Web UI | 8080 | Published by Gluetun |
 | Tube Archivist | 8000 | localhost |
 | Seanime | 43211 | localhost; unofficial community image |
+| Silo | 8092 | localhost; web UI of the all-in-one media server |
+| Silo (Jellyfin/Emby-compatible API) | 8097 | localhost; for Infuse, Findroid and similar apps |
+| Silo (Audiobookshelf-compatible API) | 13378 | localhost |
+| Dozzle | 8084 | localhost; its socket proxy has no published port |
+| Beszel | 8090 | localhost; the agent and socket proxy have no published ports |
 | Yamtrack | 8002 | localhost; its Redis is internal |
 | Maloja | 42010 | localhost |
 | Multi-Scrobbler | 9078 | localhost |

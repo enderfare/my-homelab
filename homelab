@@ -19,6 +19,7 @@ Usage: ./homelab COMMAND [ARGS]
   restore [SNAPSHOT]     Restore into a staging directory (never overwrites live data)
   install-immich         Download official Immich Compose/env files
   install-homebrewery    Fetch pinned Homebrewery source for local image build
+  beszel-register        Add the bundled Beszel agent to the running Beszel hub (safe to repeat)
   publish                Create/push a GitHub repo (requires gh auth)
   wizard                 Alias for install
 
@@ -41,6 +42,7 @@ HELP
   restore) exec "$ROOT/scripts/restore.sh" "$@" ;;
   install-immich) exec "$ROOT/scripts/install-immich.sh" "$@" ;;
   install-homebrewery) exec "$ROOT/scripts/install-homebrewery.sh" "$@" ;;
+  beszel-register) exec "$ROOT/scripts/beszel-register.sh" "$@" ;;
   publish) exec "$ROOT/scripts/publish-github.sh" "$@" ;;
   notify) exec "$ROOT/scripts/notify.sh" "$@" ;;
   *) echo "Unknown command: $cmd" >&2; exec "$0" help ;;

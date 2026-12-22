@@ -76,7 +76,7 @@ class ComposeTemplateTests(unittest.TestCase):
         self.assertNotIn('--web.enable-lifecycle', obj['services']['prometheus']['command'])
 
     def test_gpu_requirements_live_only_in_optional_overlays(self):
-        for project in ('media', 'tdarr', 'seanime'):
+        for project in ('media', 'tdarr', 'seanime', 'silo'):
             base = (ROOT/f'compose/{project}/compose.yaml').read_text()
             overlay = (ROOT/f'compose/{project}/compose.nvidia.yaml').read_text()
             self.assertNotIn('driver: nvidia', base, f'{project} must start on hosts without an NVIDIA GPU')

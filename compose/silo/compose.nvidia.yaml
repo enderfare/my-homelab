@@ -1,0 +1,12 @@
+# NVIDIA hardware transcoding for Silo. ./homelab layers this file on top of compose.yaml when
+# HOMELAB_GPU=nvidia, or when HOMELAB_GPU=auto (the default) and an NVIDIA GPU plus the Docker NVIDIA
+# runtime are present. See docs/NVIDIA.md. Direct play needs no GPU.
+services:
+  silo:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: ${SILO_NVIDIA_GPU_COUNT:-1}
+              capabilities: [gpu, compute, utility, video]

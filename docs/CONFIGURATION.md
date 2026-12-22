@@ -31,6 +31,12 @@ Bootstrap generates high-entropy values for supported services and writes `.env`
 
 See `docs/MUSIC-TRACKING-ANIME.md` for setup steps.
 
+## Silo, Dozzle and Beszel
+
+- **Silo**: first visit creates the administrator. Add libraries under `/mnt/media/...` and `/mnt/books/...` (both read-only). `SILO_PUBLIC_URL` sets the address used in generated links; `SILO_ENABLE_MEILISEARCH=true` adds bundled typo-tolerant search. See `docs/SILO.md`.
+- **Dozzle**: set `DOZZLE_AUTH_PROVIDER=simple` after creating `appdata/dozzle/users.yml` before exposing it beyond this machine.
+- **Beszel**: bootstrap generates the administrator password (`BESZEL_USER_PASSWORD`) and the hub/agent SSH keys; `./homelab beszel-register` adds the bundled agent. Do not create `config.yml` unless you want that file to be the source of truth: the hub deletes systems that are not listed in it. See `docs/LOGS-AND-HOST-STATS.md`.
+
 ## Chat and creative applications
 
 - **VoceChat** persists group conversations. Its free community edition is limited to 20 members. It binds to loopback by default; set `VOCECHAT_BIND_IP` to the server's LAN IP for local-network clients.

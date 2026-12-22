@@ -1,0 +1,68 @@
+services:
+  # The agent reads container statistics through a filtering proxy instead of holding the Docker socket itself
+  # (see compose/dozzle for why). It allows only GET requests for containers, images and info, and sits on an
+  # internal network together with the agent and the hub.
+  beszel-proxy:
+    image: ${IMAGE_BESZEL_PROXY:-tecnativa/docker-socket-proxy:latest}
+    container_name: beszel-socket-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      IMAGES: "1"
+      INFO: "1"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt:
+      - no-new-privileges:true
+    networks: [monitor]
+
+  beszel-agent:
+    image: ${IMAGE_BESZEL_AGENT:-henrygd/beszel-agent:latest}
+    container_name: beszel-agent
+    restart: unless-stopped
+    depends_on:
+      - beszel-proxy
+    environment:
+      # The hub connects to the agent over SSH on the internal network; no port is published.
+      LISTEN: "45876"
+      # The hub's public key, written by ./homelab bootstrap together with the hub's private key.
+      KEY_FILE: /run/beszel/hub.pub
+      DOCKER_HOST: tcp://beszel-proxy:2375
+    volumes:
+      - ../../appdata/beszel/agent:/var/lib/beszel-agent
+      - ../../appdata/beszel/agent-key:/run/beszel:ro
+      # An empty folder on the data disk: lets the agent report that disk's usage without seeing any files.
+      - ../../data/.beszel:/extra-filesystems/data:ro
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks: [monitor]
+
+  beszel:
+    image: ${IMAGE_BESZEL:-henrygd/beszel:latest}
+    container_name: beszel
+    restart: unless-stopped
+    environment:
+      APP_URL: ${BESZEL_APP_URL:-http://localhost:8090}
+      # Creates the first (administrator) user when the database is empty. Sign-up is otherwise closed.
+      USER_EMAIL: ${BESZEL_USER_EMAIL:-admin@homelab.local}
+      USER_PASSWORD: ${BESZEL_USER_PASSWORD:?Run ./homelab bootstrap to generate BESZEL_USER_PASSWORD}
+    volumes:
+      - ../../appdata/beszel/hub:/beszel_data
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:${BESZEL_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://localhost:8090"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    # Deliberately not on the shared observability network (see compose/dozzle).
+    networks: [default, monitor]
+
+networks:
+  monitor:
+    internal: true

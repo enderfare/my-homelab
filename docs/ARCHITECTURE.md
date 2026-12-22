@@ -44,3 +44,7 @@ Services attach to `observability` when they need to be reachable by monitoring 
 ## Resource notes
 
 Elasticsearch is memory hungry; configure its heap relative to total RAM and set `vm.max_map_count=262144`. Immich includes its own database/cache/ML services. NVIDIA GPU should be assigned only to selected media/ML workers; simultaneous Jellyfin, Tdarr and Immich workloads can compete for VRAM.
+
+## Docker API access
+
+Only a few services touch the Docker socket. Dockge needs full control and is the single exception, so it stays private and off the shared network. Dozzle and Beszel only need to read, and a `:ro` mount of the socket does not limit the API, so each gets its own `tecnativa/docker-socket-proxy` instead: the proxy is the only container that holds the socket, it allows GET requests for containers (plus info and images for Beszel) and nothing else, and it sits on an `internal` network (no internet, no published ports) that only its own tool shares. Neither tool is on `observability`, so no other project can reach them. A test (`tests/test_ops_and_silo.py`) fails if any other service starts mounting the socket.

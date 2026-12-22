@@ -4,8 +4,11 @@ No Docker daemon is needed: every stub appends its call to a log, so the tests c
 scripts would have done and in which order. The scripts run with a PATH that contains only the stubs
 and a short list of real tools, so the result never depends on what is installed on the test machine.
 """
+import base64
+import http.server
 import json
 import hashlib
+import threading
 import shutil
 import subprocess
 import tempfile
@@ -45,6 +48,7 @@ case "${1:-}" in
     if [[ " $* " == *" ${STUB_FAIL_START:-__none__} "* ]]; then echo "start failed (stub)" >&2; exit 1; fi
     exit 0 ;;
   inspect)
+    if [[ "$*" == *StopTimeout* ]]; then echo "${STUB_STOP_TIMEOUT:-}"; exit 0; fi
     [[ -n "${STUB_ES:-}" ]] || exit 1
     if [[ "$*" == *State.Running* ]]; then echo true; elif [[ "$*" == *IPAddress* ]]; then echo 10.9.8.7; fi
     exit 0 ;;
@@ -72,6 +76,54 @@ elif [[ "$args" == *"_snapshot/homelab/_all"* && -n "${STUB_SNAPSHOTS:-}" ]]; th
 fi
 exit 0
 '''
+
+
+class FakeBeszelHub:
+    """Just enough of the Beszel hub's REST API (verified against the real hub) for beszel-register.sh."""
+
+    def __init__(self, password):
+        self.password, self.systems, self.created, self._closed = password, [], [], False
+        hub = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def _send(self, code, payload):
+                body = json.dumps(payload).encode()
+                self.send_response(code)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Content-Length', str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                if self.path == '/api/health':
+                    return self._send(200, {'code': 200})
+                if self.path.startswith('/api/collections/systems/records'):
+                    return self._send(200, {'items': hub.systems})
+                self._send(404, {})
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                if self.path == '/api/collections/users/auth-with-password':
+                    if body.get('password') != hub.password:
+                        return self._send(400, {'message': 'Failed to authenticate.'})
+                    return self._send(200, {'token': 'T', 'record': {'id': 'user1'}})
+                if self.path == '/api/collections/systems/records':
+                    hub.created.append((self.headers.get('Authorization'), body))
+                    return self._send(200, body)
+                self._send(404, {})
+
+        self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        self.url = f'http://127.0.0.1:{self.server.server_address[1]}'
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        if not self._closed:
+            self._closed = True
+            self.server.shutdown()
+            self.server.server_close()
 
 
 class Sandbox:
@@ -169,7 +221,8 @@ class BackupTests(unittest.TestCase):
     def test_rebuildable_caches_and_raw_databases_are_excluded(self):
         self.assertEqual(self.backup().returncode, 0)
         line = self.sb.calls()[self.sb.index(self, 'restic backup')]
-        for rel in ('appdata/tdarr/transcode', 'appdata/jellyfin/cache', 'appdata/immich-postgres', 'appdata/tubearchivist/es'):
+        for rel in ('appdata/tdarr/transcode', 'appdata/jellyfin/cache', 'appdata/immich-postgres', 'appdata/tubearchivist/es',
+                    'appdata/silo/transcode', 'appdata/silo/download-artifacts'):
             self.assertIn(f'--exclude {self.sb.root}/{rel}', line)
 
     def test_failed_backup_still_restarts_services_before_reporting(self):
@@ -185,6 +238,16 @@ class BackupTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.sb.index(self, 'docker start', 'cid-downloads')
         self.sb.index(self, 'docker start', 'cid-media')
+
+    def test_each_container_gets_its_own_stop_timeout_but_never_less_than_30_seconds(self):
+        for configured, expected in (('120', '120'), ('5', '30'), ('', '30')):
+            with self.subTest(configured or 'none'):
+                sb = Sandbox(self)
+                (sb.tmp / 'password').write_text('pw\n')
+                env_file = sb.write('restic-env', f'RESTIC_REPOSITORY={sb.tmp}/store\nRESTIC_PASSWORD_FILE={sb.tmp}/password\n')
+                result = sb.run(sb.root / 'scripts/backup.sh', RESTIC_ENV_FILE=env_file, STUB_RUNNING='silo', STUB_STOP_TIMEOUT=configured)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f'docker stop -t {expected} cid-silo', sb.calls())
 
     def test_a_service_that_will_not_restart_is_reported_not_hidden(self):
         result = self.backup(STUB_RUNNING='media downloads', STUB_FAIL_START='cid-media')
@@ -419,11 +482,58 @@ class DoctorTests(unittest.TestCase):
         self.sb.write('appdata/maloja/apikeys.yml', 'multi-scrobbler: "' + 'k' * 64 + '"\n')
         self.assertNotIn(warning, self.doctor().stdout)
 
+    def test_missing_beszel_agent_key_is_flagged(self):
+        warning = "Beszel's agent has no hub key"
+        self.sb.fill_env('beszel')
+        self.assertIn(warning, self.doctor().stdout)
+        self.sb.write('appdata/beszel/agent-key/hub.pub', 'ssh-ed25519 AAAA beszel-hub\n')
+        self.assertNotIn(warning, self.doctor().stdout)
+
     def test_stale_dockge_root_is_flagged(self):
         self.sb.fill_env('management', HOMELAB_ROOT='/somewhere/else')
         self.assertIn('HOMELAB_ROOT', self.doctor().stdout)
         self.sb.fill_env('management', HOMELAB_ROOT=str(self.sb.root))
         self.assertIn('Dockge HOMELAB_ROOT matches', self.doctor().stdout)
+
+
+class BeszelRegisterTests(unittest.TestCase):
+    def setUp(self):
+        self.sb = Sandbox(self)
+        self.sb.fill_env('beszel', BESZEL_USER_PASSWORD='correct-horse')
+        self.hub = FakeBeszelHub('correct-horse')
+        self.addCleanup(self.hub.close)
+
+    def register(self):
+        return self.sb.run(self.sb.root / 'scripts/beszel-register.sh', BESZEL_URL=self.hub.url, BESZEL_WAIT=1)
+
+    def test_registers_the_bundled_agent_once(self):
+        first = self.register()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(self.hub.created, [('T', {'name': 'homelab', 'host': 'beszel-agent', 'port': '45876', 'users': ['user1']})])
+        self.hub.systems.append({'name': 'homelab', 'host': 'beszel-agent'})
+        second = self.register()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn('already registered', second.stdout)
+        self.assertEqual(len(self.hub.created), 1)
+
+    def test_a_wrong_password_is_reported_clearly(self):
+        self.sb.fill_env('beszel', BESZEL_USER_PASSWORD='something-else')
+        result = self.register()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Could not sign in', result.stderr)
+        self.assertEqual(self.hub.created, [])
+
+    def test_an_unreachable_hub_is_reported(self):
+        self.hub.close()
+        result = self.register()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('not answering', result.stderr)
+
+    def test_a_placeholder_password_means_bootstrap_has_not_run(self):
+        shutil.copy(self.sb.root / 'compose/beszel/.env.example', self.sb.root / 'compose/beszel/.env')
+        result = self.register()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('bootstrap', result.stderr)
 
 
 @unittest.skipUnless(shutil.which('openssl'), 'openssl is required by bootstrap.sh')
@@ -465,6 +575,36 @@ class BootstrapTests(unittest.TestCase):
         self.bootstrap()
         for rel in ('seanime', 'maloja', 'multi-scrobbler', 'yamtrack/db', 'yamtrack/redis'):
             self.assertTrue((self.sb.root / 'appdata' / rel).is_dir(), rel)
+
+    def test_silo_and_beszel_secrets_and_directories_are_generated(self):
+        self.bootstrap()
+        self.assertEqual(len(base64.b64decode(self.env('silo')['SILO_SECRET_KEY'])), 48)
+        self.assertGreaterEqual(len(self.env('beszel')['BESZEL_USER_PASSWORD']), 24)
+        for rel in ('silo/config', 'silo/transcode', 'silo/download-artifacts', 'dozzle', 'beszel/hub', 'beszel/agent', 'beszel/agent-key'):
+            self.assertTrue((self.sb.root / 'appdata' / rel).is_dir(), rel)
+        self.assertTrue((self.sb.root / 'data/.beszel').is_dir())
+
+    def test_beszel_keys_are_seeded_correctly_and_never_replaced(self):
+        self.bootstrap()
+        private = self.sb.root / 'appdata/beszel/hub/id_ed25519'
+        public = self.sb.root / 'appdata/beszel/agent-key/hub.pub'
+        self.assertEqual(private.stat().st_mode & 0o777, 0o600)
+        kind, blob_b64, comment = public.read_text().split()
+        self.assertEqual((kind, comment), ('ssh-ed25519', 'beszel-hub'))
+        blob = base64.b64decode(blob_b64)
+        self.assertEqual(blob[:15], b'\x00\x00\x00\x0bssh-ed25519')
+        self.assertEqual(len(blob), 4 + 11 + 4 + 32)
+        der = subprocess.run(['openssl', 'pkey', '-in', str(private), '-pubout', '-outform', 'DER'], capture_output=True, check=True).stdout
+        self.assertEqual(blob[-32:], der[-32:], 'the public half must belong to the private key')
+        before = (private.read_bytes(), public.read_text())
+        self.bootstrap()
+        self.assertEqual((private.read_bytes(), public.read_text()), before)
+
+    def test_an_existing_hub_key_is_left_alone(self):
+        private = self.sb.write('appdata/beszel/hub/id_ed25519', 'hub-generated-key\n')
+        self.bootstrap()
+        self.assertEqual(private.read_text(), 'hub-generated-key\n')
+        self.assertFalse((self.sb.root / 'appdata/beszel/agent-key/hub.pub').exists())
 
     def test_maloja_key_store_is_seeded_with_the_multi_scrobbler_key(self):
         self.bootstrap()

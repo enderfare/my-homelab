@@ -28,5 +28,9 @@ Always check current upstream release notes before deploying or upgrading. Conta
 - Maloja: https://github.com/krateng/maloja
 - Multi-Scrobbler: https://foxxmd.github.io/multi-scrobbler/
 - Yamtrack: https://github.com/FuzzyGrim/Yamtrack
+- Silo: https://github.com/Silo-Server/silo-server
+- Dozzle: https://dozzle.dev/ and https://github.com/amir20/dozzle
+- Beszel: https://beszel.dev/ and https://github.com/henrygd/beszel
+- Docker socket proxy: https://github.com/Tecnativa/docker-socket-proxy
 - Restic: https://restic.readthedocs.io/
 - NVIDIA Container Toolkit: https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/

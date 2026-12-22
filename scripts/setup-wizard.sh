@@ -7,6 +7,7 @@ DESCRIPTIONS=(
   "Jellyfin + Shoko + Seerr. Shokofin is installed as a Jellyfin plugin."
   "Sonarr, Radarr, Prowlarr, Bazarr, Gluetun and qBittorrent. VPN credentials are mandatory before starting."
   "Seanime anime media server with AniList integration. Unofficial community image; the anime library is mounted read-only."
+  "Silo media server for films, series, audiobooks, ebooks, podcasts and manga, with Jellyfin-compatible apps. All-in-one image with its own database."
   "Maloja scrobble database plus Multi-Scrobbler (Jellyfin, Spotify and more feed it). Bootstrap seeds the shared API key."
   "Yamtrack tracker for anime, manga, movies, shows, games and books, with Redis. Sign-ups stay open until you create your account."
   "Tube Archivist, Redis and Elasticsearch. Requires vm.max_map_count=262144 and sufficient RAM."
@@ -18,6 +19,8 @@ DESCRIPTIONS=(
   "Vaultwarden password manager. Private HTTPS access is required; signups are disabled by default."
   "Dockge and Homepage. Dockge has Docker-socket control; keep it private."
   "Uptime Kuma, Prometheus, Grafana, Node Exporter, cAdvisor and optional NVIDIA DCGM metrics."
+  "Dozzle live Docker log viewer. It reads logs through a restricted socket proxy on a private network; keep it private or enable its login."
+  "Beszel host and container statistics with alerts. Its agent reads Docker through a restricted socket proxy on a private network."
   "n8n workflows and ntfy notifications. Protect the encryption key and notification policies."
   "VoceChat lightweight persistent private chat; free community edition is limited to 20 members."
   "Amphitheatre temporary rooms with text, voice, camera and screen sharing; LAN-first deployment."
@@ -94,6 +97,8 @@ if [[ " ${selected[*]} " == *' tdarr '* ]]; then echo 'SAFETY: Tdarr source medi
 if [[ " ${selected[*]} " == *' vocechat '* ]]; then echo 'VoceChat free community edition is limited to 20 members. Its web port is loopback-only until you enter a LAN IP below.'; fi
 if [[ " ${selected[*]} " == *' amphitheatre '* ]]; then echo 'Amphitheatre local mode needs TCP 3005, 7880, 7881 and UDP 7882 reachable from clients. Browsers only allow microphone, camera and screen sharing on HTTPS or localhost; see docs/MOVIE-NIGHT.md.'; fi
 if [[ " ${selected[*]} " == *' seanime '* ]]; then echo 'Seanime uses an unofficial community image and mounts your anime library read-only. Its built-in torrent streaming does not use the VPN; see docs/MUSIC-TRACKING-ANIME.md.'; fi
+if [[ " ${selected[*]} " == *' silo '* ]]; then echo 'Silo generates SILO_SECRET_KEY, which encrypts credentials in its database: keep a copy of compose/silo/.env. See docs/SILO.md.'; fi
+if [[ " ${selected[*]} " == *' dozzle '* || " ${selected[*]} " == *' beszel '* ]]; then echo 'Dozzle and Beszel read Docker through restricted socket proxies on private networks and stay off the shared network; see docs/LOGS-AND-HOST-STATS.md.'; fi
 if [[ " ${selected[*]} " == *' music '* ]]; then echo 'Music: bootstrap seeds the Maloja API key. Add your sources (for example JELLYFIN_URL, JELLYFIN_APIKEY, JELLYFIN_USER) to compose/music/.env; see docs/MUSIC-TRACKING-ANIME.md.'; fi
 if [[ " ${selected[*]} " == *' yamtrack '* ]]; then echo 'Yamtrack sign-ups stay open until you create your account; then set YAMTRACK_REGISTRATION=false in compose/yamtrack/.env.'; fi
 if [[ " ${selected[*]} " == *' homebrewery '* && ! -f "$ROOT/sources/homebrewery/Dockerfile" ]]; then
@@ -188,6 +193,9 @@ if [[ "$answer" =~ ^[Yy]$ ]]; then
   if (( ${#failed[@]} )); then
     printf '\nCould not start: %s\nFix the messages above (for example VPN credentials) and run ./homelab up <project>.\n' "${failed[*]}" >&2
     exit 1
+  fi
+  if [[ " ${selected[*]} " == *' beszel '* ]]; then
+    "$ROOT/scripts/beszel-register.sh" || echo 'Run ./homelab beszel-register once the Beszel hub is up to add its bundled agent.' >&2
   fi
 else
   echo "No containers started. Run: ./homelab up <project>"

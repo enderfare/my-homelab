@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.4.0 — Silo, Dozzle and Beszel
+
+### Added
+- `silo` project: the **Silo** media server (films, series, audiobooks, ebooks, podcasts, manga; Jellyfin- and Audiobookshelf-compatible apps) using its official all-in-one image with the database inside. Libraries are mounted read-only, there is no `NET_ADMIN`, ports bind to localhost (web 8092, Jellyfin-compatible 8097, Audiobookshelf-compatible 13378), and an optional NVIDIA overlay is selected like the others. Bootstrap generates `SILO_SECRET_KEY`, which encrypts stored credentials: keep a copy.
+- `dozzle` project: **Dozzle** live log viewer.
+- `beszel` project: **Beszel** host and container statistics with alerts. Bootstrap generates the administrator password and the hub/agent SSH keys; `./homelab beszel-register` (run by the wizard) adds the bundled agent. It deliberately does not ship a `config.yml`, because the hub deletes systems that are not listed in that file.
+- Dozzle and Beszel are siloed: a `:ro` socket mount does not restrict the Docker API, so each project gets its own `docker-socket-proxy` that allows only GET requests, on an `internal` network (no internet, no published ports) shared only with its tool, and neither tool joins the shared `observability` network. A test pins exactly which services may reach the Docker socket.
+- `./homelab backup` now gives each container its own configured stop timeout (never less than 30 s), because Silo runs a database inside its container and asks for two minutes. Silo's scratch folders are not backed up.
+- Tests for the siloing rules, Silo's settings, the Beszel registration helper (against a fake hub), key seeding and the backup change; Beszel's seeded user, key and agent connection were also checked against the real 0.21.2 hub and agent.
+
+### Notes
+- New host ports: Silo 8092, 8097 and 13378, Dozzle 8084, Beszel 8090 (none collide with existing ones).
+- Uptime Kuma cannot reach Dozzle or Beszel, by design.
+
 ## 2.3.0 — music, tracking and anime
 
 ### Added

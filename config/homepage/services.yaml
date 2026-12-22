@@ -21,6 +21,10 @@
         href: http://SERVER-IP:43211
         description: Anime server and AniList manager
         icon: mdi-play-circle
+    - Silo:
+        href: http://SERVER-IP:8092
+        description: Films, series, audiobooks, ebooks and manga
+        icon: mdi-movie-open
 - Automation:
     - Sonarr:
         href: http://SERVER-IP:8989
@@ -106,6 +110,14 @@
         href: http://SERVER-IP:3003
         description: Metrics dashboards
         icon: grafana.png
+    - Dozzle:
+        href: http://SERVER-IP:8084
+        description: Live container logs
+        icon: mdi-text-box-search-outline
+    - Beszel:
+        href: http://SERVER-IP:8090
+        description: Host and container statistics
+        icon: mdi-chart-line
     - Prometheus:
         href: http://SERVER-IP:9090
         description: Metrics store

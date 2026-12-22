@@ -13,6 +13,7 @@ A modular, Linux-first Docker Compose homelab repository for media, anime, books
 | `media` | Jellyfin, Shoko, Seerr | Streaming, anime metadata and requests |
 | `downloads` | Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent | Media automation; qBittorrent shares Gluetun's network namespace |
 | `seanime` | Seanime | Anime media server and AniList manager; unofficial community image, library mounted read-only |
+| `silo` | Silo | Media server for films, series, audiobooks, ebooks, podcasts and manga with Jellyfin- and Audiobookshelf-compatible apps; library mounted read-only |
 | `music` | Maloja, Multi-Scrobbler | Self-hosted scrobble database and the scrobbler that feeds it from Jellyfin, Spotify and more |
 | `yamtrack` | Yamtrack, Redis | Tracker for anime, manga, movies, TV, games and books |
 | `youtube` | Tube Archivist, Redis, Elasticsearch | YouTube archive and search |
@@ -24,6 +25,8 @@ A modular, Linux-first Docker Compose homelab repository for media, anime, books
 | `security` | Vaultwarden | Bitwarden-compatible password manager |
 | `management` | Dockge, Homepage | Compose management and dashboard |
 | `monitoring` | Uptime Kuma, Prometheus, Grafana, cAdvisor, Node Exporter, optional DCGM Exporter | Availability, host/container/GPU metrics |
+| `dozzle` | Dozzle, Docker socket proxy | Live container logs; Docker API access only through a restricted proxy on a private network |
+| `beszel` | Beszel hub and agent, Docker socket proxy | Host and container statistics with alerts; agent and proxy have no published ports |
 | `automation` | n8n, ntfy | Workflow automation and notifications |
 | `vocechat` | VoceChat | Lightweight persistent group chat; free community edition supports up to 20 members |
 | `amphitheatre` | Amphitheatre, LiveKit, Valkey | Temporary movie-night rooms with text, voice, camera and screen sharing; LAN-first template |
@@ -42,7 +45,7 @@ Shokofin is a **Jellyfin plugin**, not a separate container. VoceChat and Amphit
    chmod +x homelab scripts/*.sh scripts/stack
    ```
 
-3. Run the guided setup (includes Media, Movie Night, D&D, Anime & tracking and Music presets):
+3. Run the guided setup (includes Media, Movie Night, D&D, Anime & tracking and Music presets; Silo, Dozzle and Beszel are available under Custom selection):
 
    ```bash
    ./homelab install
@@ -137,6 +140,8 @@ To publish this checkout to your own GitHub account, install the [GitHub CLI](ht
 - `docs/NVIDIA.md` — NVIDIA Container Toolkit and GPU usage.
 - `docs/MEDIA-WORKFLOWS.md` — Shoko, Jellyfin, downloads and Tdarr workflow.
 - `docs/MUSIC-TRACKING-ANIME.md` — Maloja, Multi-Scrobbler, Yamtrack and Seanime, plus Uptime Kuma monitors for them.
+- `docs/SILO.md` — the Silo media server.
+- `docs/LOGS-AND-HOST-STATS.md` — Dozzle and Beszel, and how Docker API access is siloed.
 - `docs/BACKUPS.md` — Restic repository, database exports and retention.
 - `docs/RESTORE.md` — cautious restore procedure.
 - `docs/PORTS.md` — local port inventory.

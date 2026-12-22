@@ -2,7 +2,7 @@
 
 ## Included in this repository
 
-Jellyfin, Shoko, Seerr, Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent, Tube Archivist, Redis, Elasticsearch, Kavita, Immich (official upstream bundle), Pingvin Share X, Copyparty, Tdarr, Vaultwarden, Dockge, Homepage, Uptime Kuma, Prometheus, Grafana, Node Exporter, cAdvisor, NVIDIA DCGM Exporter, n8n, ntfy, VoceChat, Amphitheatre (with LiveKit and Valkey), Homebrewery (with MongoDB), Seanime, Maloja, Multi-Scrobbler, and Yamtrack (with Redis).
+Jellyfin, Shoko, Seerr, Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent, Tube Archivist, Redis, Elasticsearch, Kavita, Immich (official upstream bundle), Pingvin Share X, Copyparty, Tdarr, Vaultwarden, Dockge, Homepage, Uptime Kuma, Prometheus, Grafana, Node Exporter, cAdvisor, NVIDIA DCGM Exporter, n8n, ntfy, VoceChat, Amphitheatre (with LiveKit and Valkey), Homebrewery (with MongoDB), Seanime, Silo, Maloja, Multi-Scrobbler, Yamtrack (with Redis), Dozzle and Beszel (each with a restricted Docker socket proxy).
 
 ## Music, tracking and anime
 
@@ -14,6 +14,14 @@ Jellyfin, Shoko, Seerr, Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent, 
 | Yamtrack | Tracks anime, manga, movies, TV, games, books and more | Official image with Redis; SQLite data under `appdata/yamtrack/db`. |
 
 Uptime Kuma, the availability monitor, is already part of the `monitoring` project; see `docs/MUSIC-TRACKING-ANIME.md` for the monitor addresses of these services.
+
+## Media server and operations tools
+
+| Application | Role | Notes |
+|---|---|---|
+| Silo | Media server for films, series, audiobooks, ebooks, podcasts and manga | Official all-in-one image with its own PostgreSQL and Redis; Jellyfin- and Audiobookshelf-compatible APIs; libraries mounted read-only. |
+| Dozzle | Live Docker log viewer | Reads logs through a socket proxy that allows only GET requests; off the shared network. |
+| Beszel | Host and container statistics with alerts | Hub plus agent; the agent reads Docker through its own socket proxy; off the shared network. |
 
 ## Communication and creative tools
 

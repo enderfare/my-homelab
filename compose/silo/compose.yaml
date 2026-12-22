@@ -1,0 +1,46 @@
+services:
+  silo:
+    # Silo (https://github.com/Silo-Server/silo-server): films, series, audiobooks, ebooks, podcasts and manga,
+    # with Jellyfin- and Audiobookshelf-compatible APIs. This is the project's all-in-one image: it runs its own
+    # PostgreSQL (with pgvector) and Redis inside the container, so there is nothing else to deploy.
+    image: ${IMAGE_SILO:-ghcr.io/silo-server/silo-server:latest}
+    container_name: silo
+    restart: unless-stopped
+    # Silo drains sessions and then shuts its bundled PostgreSQL down; Docker's default 10 s would cut that short.
+    # ./homelab backup honours this value when it stops the container.
+    stop_grace_period: 2m
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+      PORT: "8080"
+      JF_PORT: "8096"
+      ABS_PORT: "13378"
+      # Encrypts stored credentials. Without it they cannot be recovered, so keep a copy of compose/silo/.env.
+      SECRET_KEY: ${SILO_SECRET_KEY:?Run ./homelab bootstrap to generate SILO_SECRET_KEY}
+      ENABLE_REDIS: ${SILO_ENABLE_REDIS:-true}
+      ENABLE_MEILISEARCH: ${SILO_ENABLE_MEILISEARCH:-false}
+      # Address used in links to this server. Forwarded only when it is set in .env.
+      SILO_PUBLIC_URL:
+    volumes:
+      # Silo's state, the PostgreSQL cluster and the Redis data. This is what gets backed up.
+      - ../../appdata/silo/config:/config
+      # Libraries are read-only: Silo never needs to change your files. Add libraries under /mnt/media/<folder>
+      # (movies, tv, anime, music) and /mnt/books in Silo's admin UI.
+      - ../../data/media:/mnt/media:ro
+      - ../../data/books:/mnt/books:ro
+      # Rebuildable scratch space, kept out of /config and out of the backup.
+      - ../../appdata/silo/transcode:/tmp/silo-transcode
+      - ../../appdata/silo/download-artifacts:/tmp/silo-download-artifacts
+    ports:
+      # Web UI, the Jellyfin/Emby-compatible API (Infuse, Findroid, ...) and the Audiobookshelf-compatible API.
+      - "${HOST_BIND_IP:-127.0.0.1}:${SILO_PORT:-8092}:8080"
+      - "${HOST_BIND_IP:-127.0.0.1}:${SILO_JF_PORT:-8097}:8096"
+      - "${HOST_BIND_IP:-127.0.0.1}:${SILO_ABS_PORT:-13378}:13378"
+    # The image has its own health check. No NET_ADMIN: it is only needed for an optional TCP tuning feature.
+    networks: [default, observability]
+
+networks:
+  observability:
+    external: true
+    name: observability

@@ -14,7 +14,7 @@ mkdir -p \
   "$ROOT/data/media/anime" "$ROOT/data/media/movies" "$ROOT/data/media/tv" "$ROOT/data/media/music" \
   "$ROOT/data/downloads/incomplete" "$ROOT/data/downloads/complete" "$ROOT/data/youtube" \
   "$ROOT/data/books/manga" "$ROOT/data/books/comics" "$ROOT/data/books/ebooks" \
-  "$ROOT/data/photos" "$ROOT/data/shared" "$ROOT/data/tdarr-staging" \
+  "$ROOT/data/photos" "$ROOT/data/shared" "$ROOT/data/tdarr-staging" "$ROOT/data/.beszel" \
   "$ROOT/backups/elasticsearch" "$ROOT/backups/staging" "$ROOT/rollback"
 chmod 700 "$ROOT/secrets"
 
@@ -25,7 +25,8 @@ for d in \
   pingvin-share-x/data pingvin-share-x/images tdarr/server tdarr/configs tdarr/logs tdarr/transcode \
   vaultwarden dockge homepage/config copyparty/config uptime-kuma prometheus grafana n8n ntfy/cache ntfy/config \
   vocechat/data amphitheatre/data amphitheatre/valkey homebrewery/mongo \
-  seanime maloja multi-scrobbler yamtrack/db yamtrack/redis; do
+  seanime maloja multi-scrobbler yamtrack/db yamtrack/redis \
+  silo/config silo/transcode silo/download-artifacts dozzle beszel/hub beszel/agent beszel/agent-key; do
   mkdir -p "$ROOT/appdata/$d"
 done
 # Maloja and Multi-Scrobbler run as PUID:PGID but do not repair ownership themselves, so when bootstrap runs
@@ -57,7 +58,7 @@ done
 
 python3 - "$ROOT" "$PUID_VALUE" "$PGID_VALUE" <<'PYTHON'
 from pathlib import Path
-import os, secrets, sys
+import base64, os, secrets, struct, subprocess, sys
 root = Path(sys.argv[1])
 
 def host_timezone():
@@ -84,6 +85,8 @@ replacements = {
     'MALOJA_FORCE_PASSWORD': secrets.token_urlsafe(24),
     'MALOJA_API_KEY': secrets.token_hex(32),
     'YAMTRACK_SECRET': secrets.token_urlsafe(50),
+    'SILO_SECRET_KEY': base64.b64encode(secrets.token_bytes(48)).decode(),
+    'BESZEL_USER_PASSWORD': secrets.token_urlsafe(24),
 }
 placeholders = {
     'PUID': 'AUTO', 'PGID': 'AUTO', 'TZ': 'AUTO',
@@ -97,6 +100,8 @@ placeholders = {
     'MALOJA_FORCE_PASSWORD': 'CHANGE_ME_MALOJA_PASSWORD',
     'MALOJA_API_KEY': 'CHANGE_ME_MALOJA_API_KEY',
     'YAMTRACK_SECRET': 'CHANGE_ME_YAMTRACK_SECRET',
+    'SILO_SECRET_KEY': 'CHANGE_ME_SILO_SECRET_KEY',
+    'BESZEL_USER_PASSWORD': 'CHANGE_ME_BESZEL_PASSWORD',
 }
 # Derived values are refreshed on every run so moving the repository cannot leave them stale.
 # Dockge mounts the repository at the same absolute path as on the host (see compose/management).
@@ -136,6 +141,23 @@ if music_env.exists():
             maloja_keys.chmod(0o600)
             if os.geteuid() == 0:
                 os.chown(maloja_keys, int(sys.argv[2]), int(sys.argv[3]))
+
+# Beszel: give the hub an SSH key pair and the agent a copy of the public key, so the hub can reach the bundled
+# agent. Only openssl and the standard library are needed. An existing hub key is never replaced.
+beszel_env = root / 'compose/beszel/.env'
+if beszel_env.exists():
+    hub_key = root / 'appdata/beszel/hub/id_ed25519'
+    agent_pub = root / 'appdata/beszel/agent-key/hub.pub'
+    if not hub_key.exists():
+        hub_key.parent.mkdir(parents=True, exist_ok=True)
+        agent_pub.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(['openssl', 'genpkey', '-algorithm', 'ed25519', '-out', str(hub_key)], check=True, stderr=subprocess.DEVNULL)
+        hub_key.chmod(0o600)
+        der = subprocess.run(['openssl', 'pkey', '-in', str(hub_key), '-pubout', '-outform', 'DER'], check=True, capture_output=True).stdout
+        blob = struct.pack('>I', 11) + b'ssh-ed25519' + struct.pack('>I', 32) + der[-32:]
+        agent_pub.write_text('ssh-ed25519 ' + base64.b64encode(blob).decode() + ' beszel-hub\n')
+    elif not agent_pub.exists():
+        print('Note: the Beszel hub already has a key; copy its public key (hub: Add system) into appdata/beszel/agent-key/hub.pub')
 
 # Generate a strong Copyparty admin password once; never overwrite user edits.
 config = root / 'appdata/copyparty/config/copyparty.conf'

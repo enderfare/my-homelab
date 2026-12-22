@@ -113,7 +113,10 @@ for project in "${PROJECTS[@]}"; do
   while IFS= read -r id; do
     [[ -n "$id" ]] || continue
     STOPPED+=("$id")
-    docker stop -t 30 "$id" >/dev/null
+    # Honour the container's own stop timeout (Silo needs time to shut its database down), never less than 30 s.
+    timeout="$(docker inspect -f '{{if .Config.StopTimeout}}{{.Config.StopTimeout}}{{end}}' "$id" 2>/dev/null || true)"
+    if [[ ! "$timeout" =~ ^[0-9]+$ ]] || (( timeout < 30 )); then timeout=30; fi
+    docker stop -t "$timeout" "$id" >/dev/null
   done < <(docker ps -q --filter "label=com.docker.compose.project=$project")
 done
 
@@ -124,7 +127,8 @@ done
 [[ ! -f "$ROOT/.restic-env" ]] || paths+=("$ROOT/.restic-env")
 # Raw database directories are replaced by their native dumps/snapshots; transcode and image caches are rebuildable.
 exclude=(--exclude "$ROOT/appdata/immich-postgres" --exclude "$ROOT/appdata/tubearchivist/es" --exclude "$ROOT/.git"
-         --exclude "$ROOT/appdata/tdarr/transcode" --exclude "$ROOT/appdata/jellyfin/cache")
+         --exclude "$ROOT/appdata/tdarr/transcode" --exclude "$ROOT/appdata/jellyfin/cache"
+         --exclude "$ROOT/appdata/silo/transcode" --exclude "$ROOT/appdata/silo/download-artifacts")
 for p in "$ROOT/data/photos" "$ROOT/data/books" "$ROOT/data/shared"; do [[ -d "$p" ]] && paths+=("$p"); done
 if [[ "${BACKUP_INCLUDE_LARGE_MEDIA:-false}" == true ]]; then
   for p in "$ROOT/data/media" "$ROOT/data/youtube"; do [[ -d "$p" ]] && paths+=("$p"); done

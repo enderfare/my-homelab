@@ -51,6 +51,10 @@ if [[ -f "$management_env" ]]; then
   if [[ "$recorded" == "$ROOT" ]]; then ok "Dockge HOMELAB_ROOT matches this checkout"
   else warn "compose/management/.env HOMELAB_ROOT is '${recorded:-unset}', not $ROOT; run ./homelab bootstrap so Dockge bind mounts resolve"; fi
 fi
+beszel_env="$ROOT/compose/beszel/.env"
+if [[ -f "$beszel_env" && ! -s "$ROOT/appdata/beszel/agent-key/hub.pub" ]]; then
+  warn "Beszel's agent has no hub key (appdata/beszel/agent-key/hub.pub); run ./homelab bootstrap, or copy the key from the hub's Add system dialog into that file"
+fi
 music_env="$ROOT/compose/music/.env"
 if [[ -f "$music_env" ]]; then
   maloja_key="$(grep -E '^MALOJA_API_KEY=' "$music_env" | tail -n1 | cut -d= -f2- || true)"
