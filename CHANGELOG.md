@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0 — an info.md for every project
+
+### Added
+- `compose/<project>/info.md` for all 21 projects: a plain-language explanation of what each app is, why it is in the kit, where to open it, where its data lives and where to learn more, plus the supporting containers (databases, proxies) and a short "good to know" list. The files were written against the Compose files, and `tests/test_info_files.py` fails if a container, a published port or a bind-address variable is missing from its file, if an address in it is not a published port, or if a link inside the repository is broken. The README project table links to every file.
+
+### Fixed (documentation)
+- Silo is labelled pre-release by its authors, and Maloja is in maintenance mode (security updates only); both are now stated in the docs, the setup wizard and the info files.
+- Multi-Scrobbler's documentation link points at its current site.
+
 ## 2.4.0 — Silo, Dozzle and Beszel
 
 ### Added

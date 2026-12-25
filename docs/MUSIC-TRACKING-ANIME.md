@@ -4,12 +4,12 @@ Three independent projects, none required by the others: `music` (Maloja and Mul
 
 ## Music scrobbling: `music`
 
-**Maloja** is your own scrobble database and statistics site. **Multi-Scrobbler** watches the places you listen (Jellyfin, Spotify and many others) and scrobbles every play to Maloja, and optionally to Last.fm or ListenBrainz as well.
+**Maloja** is your own scrobble database and statistics site. It is in maintenance mode: its author ships security updates only and is working on a successor (`maloja-rs`), but it works as it is. **Multi-Scrobbler** watches the places you listen (Jellyfin, Spotify and many others) and scrobbles every play to Maloja, and optionally to Last.fm or ListenBrainz as well.
 
 1. Run `./homelab bootstrap` before the first start. It generates the Maloja admin password and an API key (both in `compose/music/.env`) and writes the key to `appdata/maloja/apikeys.yml`, so Multi-Scrobbler can scrobble to Maloja as soon as both start. If Maloja was already running, restart it with `./homelab restart music` so it reads the key.
 2. Run `./homelab up music`. Maloja is at `http://127.0.0.1:42010` (log in to its admin area with `MALOJA_FORCE_PASSWORD`; the password is re-applied on every start, so change it in `.env`). Multi-Scrobbler is at `http://127.0.0.1:9078`.
 3. Add a source. For Jellyfin, create an API key in Jellyfin (Dashboard, API Keys) and uncomment `JELLYFIN_URL=http://jellyfin:8096`, `JELLYFIN_APIKEY` and `JELLYFIN_USER` (the account whose plays are scrobbled) in `compose/music/.env`, then run `./homelab up music`. Multi-Scrobbler reaches Jellyfin by name over the shared `media` network, so the `media` project must be running.
-4. For Spotify, register `http://127.0.0.1:9078/callback` as a redirect URI in your Spotify app (Spotify rejects `localhost`) and set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_REDIRECT_URI`. When you open the Multi-Scrobbler dashboard from another device, also set `BASE_URL`. Other sources and clients (Plex, Subsonic, MPD, Last.fm, ListenBrainz) are described in the [Multi-Scrobbler documentation](https://foxxmd.github.io/multi-scrobbler/); they can be added as JSON files under `appdata/multi-scrobbler/`.
+4. For Spotify, register `http://127.0.0.1:9078/callback` as a redirect URI in your Spotify app (Spotify rejects `localhost`) and set `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `SPOTIFY_REDIRECT_URI`. When you open the Multi-Scrobbler dashboard from another device, also set `BASE_URL`. Other sources and clients (Plex, Subsonic, MPD, Last.fm, ListenBrainz) are described in the [Multi-Scrobbler documentation](https://docs.multi-scrobbler.app/); they can be added as JSON files under `appdata/multi-scrobbler/`.
 
 Other scrobblers can write to Maloja directly. Maloja speaks its own API as well as the ListenBrainz and Last.fm protocols, and its maintainer recommends a separate API key per scrobbler (Maloja's settings page or `apikeys.yml`).
 

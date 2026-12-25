@@ -26,7 +26,7 @@ Always check current upstream release notes before deploying or upgrading. Conta
 - Grafana: https://grafana.com/docs/grafana/latest/
 - Seanime (no official Docker image; community image source): https://github.com/5rahim/seanime and https://github.com/hawwwwwk/seanime-docker
 - Maloja: https://github.com/krateng/maloja
-- Multi-Scrobbler: https://foxxmd.github.io/multi-scrobbler/
+- Multi-Scrobbler: https://docs.multi-scrobbler.app/
 - Yamtrack: https://github.com/FuzzyGrim/Yamtrack
 - Silo: https://github.com/Silo-Server/silo-server
 - Dozzle: https://dozzle.dev/ and https://github.com/amir20/dozzle

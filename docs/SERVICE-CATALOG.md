@@ -19,7 +19,7 @@ Uptime Kuma, the availability monitor, is already part of the `monitoring` proje
 
 | Application | Role | Notes |
 |---|---|---|
-| Silo | Media server for films, series, audiobooks, ebooks, podcasts and manga | Official all-in-one image with its own PostgreSQL and Redis; Jellyfin- and Audiobookshelf-compatible APIs; libraries mounted read-only. |
+| Silo | Media server for films, series, audiobooks, ebooks, podcasts and manga | Pre-release upstream. Official all-in-one image with its own PostgreSQL and Redis; Jellyfin- and Audiobookshelf-compatible APIs; libraries mounted read-only. |
 | Dozzle | Live Docker log viewer | Reads logs through a socket proxy that allows only GET requests; off the shared network. |
 | Beszel | Host and container statistics with alerts | Hub plus agent; the agent reads Docker through its own socket proxy; off the shared network. |
 

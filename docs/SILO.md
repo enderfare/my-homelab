@@ -1,5 +1,7 @@
 # Silo
 
+> **Silo is pre-release.** Upstream warns that its APIs, configuration and database migrations may change before the first stable release, and asks you to back up before updating. Run `./homelab backup` before every Silo update and expect to read its release notes.
+
 [Silo](https://github.com/Silo-Server/silo-server) is a media server for films, series, audiobooks, ebooks, podcasts and manga. It also answers Jellyfin/Emby and Audiobookshelf API requests, so apps such as Infuse and Findroid can connect to it. It runs next to Jellyfin without conflict (different ports); use one, the other, or both.
 
 The `silo` project uses Silo's official all-in-one image. PostgreSQL (with pgvector) and Redis run inside the same container, so there is nothing else to deploy or configure.

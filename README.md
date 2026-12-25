@@ -10,27 +10,27 @@ A modular, Linux-first Docker Compose homelab repository for media, anime, books
 
 | Project | Main services | Purpose |
 |---|---|---|
-| `media` | Jellyfin, Shoko, Seerr | Streaming, anime metadata and requests |
-| `downloads` | Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent | Media automation; qBittorrent shares Gluetun's network namespace |
-| `seanime` | Seanime | Anime media server and AniList manager; unofficial community image, library mounted read-only |
-| `silo` | Silo | Media server for films, series, audiobooks, ebooks, podcasts and manga with Jellyfin- and Audiobookshelf-compatible apps; library mounted read-only |
-| `music` | Maloja, Multi-Scrobbler | Self-hosted scrobble database and the scrobbler that feeds it from Jellyfin, Spotify and more |
-| `yamtrack` | Yamtrack, Redis | Tracker for anime, manga, movies, TV, games and books |
-| `youtube` | Tube Archivist, Redis, Elasticsearch | YouTube archive and search |
-| `books` | Kavita | Manga, comics and ebooks |
-| `immich` | Official upstream Immich bundle | Photo and video library; installed separately |
-| `file-sharing` | Pingvin Share X | Temporary file-sharing links |
-| `file-server` | Copyparty | Web file server and file transfer |
-| `tdarr` | Tdarr Server + internal Node | Media validation and transcoding to staging |
-| `security` | Vaultwarden | Bitwarden-compatible password manager |
-| `management` | Dockge, Homepage | Compose management and dashboard |
-| `monitoring` | Uptime Kuma, Prometheus, Grafana, cAdvisor, Node Exporter, optional DCGM Exporter | Availability, host/container/GPU metrics |
-| `dozzle` | Dozzle, Docker socket proxy | Live container logs; Docker API access only through a restricted proxy on a private network |
-| `beszel` | Beszel hub and agent, Docker socket proxy | Host and container statistics with alerts; agent and proxy have no published ports |
-| `automation` | n8n, ntfy | Workflow automation and notifications |
-| `vocechat` | VoceChat | Lightweight persistent group chat; free community edition supports up to 20 members |
-| `amphitheatre` | Amphitheatre, LiveKit, Valkey | Temporary movie-night rooms with text, voice, camera and screen sharing; LAN-first template |
-| `homebrewery` | Homebrewery, MongoDB | Self-hosted D&D homebrew editor; source is fetched at a pinned upstream commit and built locally |
+| [`media`](compose/media/info.md) | Jellyfin, Shoko, Seerr | Streaming, anime metadata and requests |
+| [`downloads`](compose/downloads/info.md) | Sonarr, Radarr, Prowlarr, Bazarr, Gluetun, qBittorrent | Media automation; qBittorrent shares Gluetun's network namespace |
+| [`seanime`](compose/seanime/info.md) | Seanime | Anime media server and AniList manager; unofficial community image, library mounted read-only |
+| [`silo`](compose/silo/info.md) | Silo | Media server for films, series, audiobooks, ebooks, podcasts and manga with Jellyfin- and Audiobookshelf-compatible apps; library mounted read-only |
+| [`music`](compose/music/info.md) | Maloja, Multi-Scrobbler | Self-hosted scrobble database and the scrobbler that feeds it from Jellyfin, Spotify and more |
+| [`yamtrack`](compose/yamtrack/info.md) | Yamtrack, Redis | Tracker for anime, manga, movies, TV, games and books |
+| [`youtube`](compose/youtube/info.md) | Tube Archivist, Redis, Elasticsearch | YouTube archive and search |
+| [`books`](compose/books/info.md) | Kavita | Manga, comics and ebooks |
+| [`immich`](compose/immich/info.md) | Official upstream Immich bundle | Photo and video library; installed separately |
+| [`file-sharing`](compose/file-sharing/info.md) | Pingvin Share X | Temporary file-sharing links |
+| [`file-server`](compose/file-server/info.md) | Copyparty | Web file server and file transfer |
+| [`tdarr`](compose/tdarr/info.md) | Tdarr Server + internal Node | Media validation and transcoding to staging |
+| [`security`](compose/security/info.md) | Vaultwarden | Bitwarden-compatible password manager |
+| [`management`](compose/management/info.md) | Dockge, Homepage | Compose management and dashboard |
+| [`monitoring`](compose/monitoring/info.md) | Uptime Kuma, Prometheus, Grafana, cAdvisor, Node Exporter, optional DCGM Exporter | Availability, host/container/GPU metrics |
+| [`dozzle`](compose/dozzle/info.md) | Dozzle, Docker socket proxy | Live container logs; Docker API access only through a restricted proxy on a private network |
+| [`beszel`](compose/beszel/info.md) | Beszel hub and agent, Docker socket proxy | Host and container statistics with alerts; agent and proxy have no published ports |
+| [`automation`](compose/automation/info.md) | n8n, ntfy | Workflow automation and notifications |
+| [`vocechat`](compose/vocechat/info.md) | VoceChat | Lightweight persistent group chat; free community edition supports up to 20 members |
+| [`amphitheatre`](compose/amphitheatre/info.md) | Amphitheatre, LiveKit, Valkey | Temporary movie-night rooms with text, voice, camera and screen sharing; LAN-first template |
+| [`homebrewery`](compose/homebrewery/info.md) | Homebrewery, MongoDB | Self-hosted D&D homebrew editor; source is fetched at a pinned upstream commit and built locally |
 
 Shokofin is a **Jellyfin plugin**, not a separate container. VoceChat and Amphitheatre are separate chat options: VoceChat is persistent, while Amphitheatre is designed around temporary hangout rooms. Homebrewery is independent of the media and chat services. Optional additions such as Nextcloud, Paperless-ngx, Ollama and Home Assistant are catalogued in `docs/SERVICE-CATALOG.md` but are not installed by default.
 
