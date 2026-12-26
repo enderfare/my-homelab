@@ -1,0 +1,48 @@
+services:
+  tdarr:
+    image: ${IMAGE_TDARR_TDARR:-ghcr.io/haveagitgat/tdarr:latest}
+    container_name: tdarr
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      UMASK: "002"
+      serverIP: 0.0.0.0
+      serverPort: 8266
+      webUIPort: 8265
+      internalNode: "true"
+      inContainer: "true"
+      ffmpegVersion: "8"
+      nodeName: homelab-gpu-node
+      auth: "true"
+      apiKey: ${TDARR_API_KEY:-}
+      seededAdminPassword: ${TDARR_ADMIN_PASSWORD:?Set TDARR_ADMIN_PASSWORD in compose/tdarr/.env}
+      openBrowser: "false"
+      maxLogSizeMB: "10"
+      # GPU workers are enabled by compose.nvidia.yaml; CPU-only hosts run none.
+      transcodegpuWorkers: "0"
+      healthcheckgpuWorkers: "0"
+      transcodecpuWorkers: ${TDARR_CPU_WORKERS:-1}
+      healthcheckcpuWorkers: ${TDARR_CPU_CHECK_WORKERS:-1}
+    volumes:
+      - ../../appdata/tdarr/server:/app/server
+      - ../../appdata/tdarr/configs:/app/configs
+      - ../../appdata/tdarr/logs:/app/logs
+      # Source is deliberately read-only. Configure Tdarr output to /staging,
+      # review converted files, then promote them to the live library manually.
+      - ../../data/media:/media:ro
+      - ../../data/tdarr-staging:/staging
+      - ../../appdata/tdarr/transcode:/temp
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:8265:8265"
+      - "${HOST_BIND_IP:-127.0.0.1}:8266:8266"
+    networks: [media, observability]
+
+networks:
+  media:
+    external: true
+    name: media
+  observability:
+    external: true
+    name: observability

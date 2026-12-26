@@ -1,0 +1,38 @@
+services:
+  dockge:
+    image: ${IMAGE_MANAGEMENT_DOCKGE:-louislam/dockge:1}
+    container_name: dockge
+    restart: unless-stopped
+    environment:
+      # Dockge runs `docker compose` inside its container, but the Docker daemon resolves bind-mount paths on
+      # the HOST. The repository is therefore mounted at the same absolute path as on the host: HOMELAB_ROOT,
+      # which ./homelab bootstrap keeps current in compose/management/.env.
+      DOCKGE_STACKS_DIR: ${HOMELAB_ROOT:?Run ./homelab bootstrap to set HOMELAB_ROOT in compose/management/.env}/compose
+    volumes:
+      # Docker socket access is equivalent to host-admin privileges. Keep private.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - type: bind
+        source: ${HOMELAB_ROOT:?Run ./homelab bootstrap to set HOMELAB_ROOT in compose/management/.env}
+        target: ${HOMELAB_ROOT}
+      - ../../appdata/dockge:/app/data
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:5001:5001"
+    # Deliberately NOT attached to the shared observability network: every other project can reach that
+    # network, and Dockge (Docker socket) must not be reachable from them.
+
+  homepage:
+    image: ${IMAGE_MANAGEMENT_HOMEPAGE:-ghcr.io/gethomepage/homepage:latest}
+    container_name: homepage
+    restart: unless-stopped
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: ${HOMEPAGE_ALLOWED_HOSTS:-localhost:3001}
+    volumes:
+      - ../../appdata/homepage/config:/app/config:ro
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:3001:3000"
+    networks: [observability]
+
+networks:
+  observability:
+    external: true
+    name: observability

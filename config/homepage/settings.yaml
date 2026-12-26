@@ -1,0 +1,20 @@
+title: Homelab
+layout:
+  Media:
+    style: row
+    columns: 4
+  Automation:
+    style: row
+    columns: 3
+  Tracking:
+    style: row
+    columns: 3
+  Personal:
+    style: row
+    columns: 3
+  Community:
+    style: row
+    columns: 3
+  Operations:
+    style: row
+    columns: 3

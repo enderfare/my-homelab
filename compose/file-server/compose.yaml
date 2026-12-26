@@ -1,0 +1,29 @@
+services:
+  copyparty:
+    image: ${IMAGE_FILE_SERVER_COPYPARTY:-copyparty/ac:latest}
+    container_name: copyparty
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped
+    environment:
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ../../appdata/copyparty/config:/cfg:ro
+      - ../../data/shared:/w
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:3923:3923"
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3923/', timeout=5)"]
+      interval: 1m
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [files, observability]
+
+networks:
+  files:
+    external: true
+    name: files
+  observability:
+    external: true
+    name: observability

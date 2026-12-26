@@ -1,0 +1,29 @@
+# Secrets and runtime environment
+**/.env
+**/.env.*
+!**/.env.example
+.restic-env
+secrets/*
+!secrets/.gitkeep
+locks/*.env
+rollback/
+# Generated upstream Immich bundle (installer-managed)
+compose/immich/compose.yaml
+# Python/test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Persistent runtime data
+appdata/
+data/
+backups/
+restore-staging/
+*.log
+.DS_Store
+Thumbs.db
+
+# Fetched upstream source (recreated by install scripts)
+sources/homebrewery/*
+!sources/homebrewery/.gitkeep

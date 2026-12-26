@@ -1,0 +1,9 @@
+services:
+  vocechat:
+    image: ${IMAGE_VOCECHAT:-privoce/vocechat-server:latest}
+    container_name: vocechat-server
+    restart: unless-stopped
+    ports:
+      - "${VOCECHAT_BIND_IP:-127.0.0.1}:${VOCECHAT_PORT:-3004}:3000"
+    volumes:
+      - ../../appdata/vocechat/data:/home/vocechat-server/data

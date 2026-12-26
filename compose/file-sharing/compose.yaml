@@ -1,0 +1,21 @@
+services:
+  pingvin-share-x:
+    image: ${IMAGE_FILE_SHARING_PINGVIN_SHARE_X:-smp46/pingvin-share-x:v2.2.1}
+    container_name: pingvin-share-x
+    restart: unless-stopped
+    environment:
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    volumes:
+      - ../../appdata/pingvin-share-x/data:/opt/app/backend/data
+      - ../../appdata/pingvin-share-x/images:/opt/app/frontend/public/img
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:3000:3000"
+    networks: [sharing, observability]
+
+networks:
+  sharing:
+    external: true
+    name: sharing
+  observability:
+    external: true
+    name: observability

@@ -1,0 +1,117 @@
+services:
+  sonarr:
+    image: ${IMAGE_DOWNLOADS_SONARR:-lscr.io/linuxserver/sonarr:latest}
+    container_name: sonarr
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ../../appdata/sonarr:/config
+      - ../../data:/data
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:8989:8989"
+    networks: [media, downloads, observability]
+
+  radarr:
+    image: ${IMAGE_DOWNLOADS_RADARR:-lscr.io/linuxserver/radarr:latest}
+    container_name: radarr
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ../../appdata/radarr:/config
+      - ../../data:/data
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:7878:7878"
+    networks: [media, downloads, observability]
+
+  prowlarr:
+    image: ${IMAGE_DOWNLOADS_PROWLARR:-lscr.io/linuxserver/prowlarr:latest}
+    container_name: prowlarr
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ../../appdata/prowlarr:/config
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:9696:9696"
+    networks: [downloads, observability]
+
+  bazarr:
+    image: ${IMAGE_DOWNLOADS_BAZARR:-lscr.io/linuxserver/bazarr:latest}
+    container_name: bazarr
+    restart: unless-stopped
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+    volumes:
+      - ../../appdata/bazarr:/config
+      - ../../data:/data
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:6767:6767"
+    networks: [media, observability]
+
+  # qBittorrent shares Gluetun's network namespace. Its traffic cannot use a
+  # direct network route if the VPN tunnel is unavailable (Gluetun kill switch).
+  gluetun:
+    image: ${IMAGE_DOWNLOADS_GLUETUN:-qmcgaw/gluetun:v3}
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add: [NET_ADMIN]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      VPN_SERVICE_PROVIDER: ${VPN_SERVICE_PROVIDER:?Set VPN_SERVICE_PROVIDER in compose/downloads/.env}
+      VPN_TYPE: ${VPN_TYPE:-wireguard}
+      WIREGUARD_PRIVATE_KEY: ${WIREGUARD_PRIVATE_KEY:-}
+      WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES:-}
+      OPENVPN_USER: ${OPENVPN_USER:-}
+      OPENVPN_PASSWORD: ${OPENVPN_PASSWORD:-}
+      SERVER_COUNTRIES: ${VPN_SERVER_COUNTRIES:-}
+      FIREWALL_INPUT_PORTS: "8080"
+      TZ: ${TZ:-Etc/UTC}
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:8080:8080"
+    healthcheck:
+      test: ["CMD", "/gluetun-entrypoint", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks: [downloads, observability]
+
+  qbittorrent:
+    image: ${IMAGE_DOWNLOADS_QBITTORRENT:-lscr.io/linuxserver/qbittorrent:latest}
+    container_name: qbittorrent
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+      WEBUI_PORT: 8080
+      TORRENTING_PORT: 6881
+    volumes:
+      - ../../appdata/qbittorrent:/config
+      - ../../data:/data
+
+networks:
+  media:
+    external: true
+    name: media
+  downloads:
+    external: true
+    name: downloads
+  observability:
+    external: true
+    name: observability

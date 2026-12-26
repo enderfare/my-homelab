@@ -1,0 +1,86 @@
+# Local/LAN profile of Amphitheatre. For public HTTPS, follow upstream's
+# self-hosting guide and use its Caddy/Traefik deployment configuration.
+services:
+  app:
+    image: ${IMAGE_AMPHITHEATRE:-simstosh/amphitheatre:2.0.2}
+    container_name: amphitheatre-app
+    restart: unless-stopped
+    depends_on:
+      livekit:
+        condition: service_started
+    environment:
+      SESSION_SECRET: ${SESSION_SECRET:?Run ./homelab bootstrap to generate SESSION_SECRET}
+      PUBLIC_APP_HOSTNAME: ${PUBLIC_APP_HOSTNAME:-}
+      PUBLIC_LIVEKIT_HOSTNAME: ${PUBLIC_LIVEKIT_HOSTNAME:-}
+      PUBLIC_OME_HOSTNAME: ${PUBLIC_OME_HOSTNAME:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-amphitheatre}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?Run ./homelab bootstrap to generate LIVEKIT_API_SECRET}
+      # Address browsers and phones use to reach LiveKit. Without LIVEKIT_URL the app treats LiveKit as
+      # unconfigured and voice, camera and screen sharing are switched off. Resolution order: explicit
+      # LIVEKIT_URL, then wss://PUBLIC_LIVEKIT_HOSTNAME, then ws://<AMPHITHEATRE_NODE_IP or BIND_IP>:7880.
+      LIVEKIT_URL: "${LIVEKIT_URL:-${PUBLIC_LIVEKIT_HOSTNAME:+wss://}${PUBLIC_LIVEKIT_HOSTNAME:-ws://${AMPHITHEATRE_NODE_IP:-${AMPHITHEATRE_BIND_IP:-127.0.0.1}}:7880}}"
+      LIVEKIT_HTTP_URL: http://livekit:7880
+      LIVEKIT_METRICS_URL: http://livekit:6789/metrics
+      # This kit does not run OvenMediaEngine. Any OME_API_URL makes the app offer live streaming that cannot work.
+      OME_API_URL: ${OME_API_URL:-}
+      OME_API_ACCESS_TOKEN: ${OME_API_ACCESS_TOKEN:-}
+      TRUST_PROXY: "false"
+      COOKIE_SECURE: "false"
+      DATABASE_PATH: /app/data/amphitheatre.sqlite
+      ADMIN_BIND: "0.0.0.0"
+      ADMIN_PORT: "3002"
+    volumes:
+      - ../../appdata/amphitheatre/data:/app/data
+    ports:
+      - "${AMPHITHEATRE_BIND_IP:-127.0.0.1}:${AMPHITHEATRE_PORT:-3005}:3001"
+      - "127.0.0.1:${AMPHITHEATRE_ADMIN_PORT:-3006}:3002"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  valkey:
+    image: ${IMAGE_AMPHITHEATRE_VALKEY:-valkey/valkey:9.1.3-alpine}
+    container_name: amphitheatre-valkey
+    restart: unless-stopped
+    command: ["valkey-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction", "--save", "60", "1"]
+    volumes:
+      - ../../appdata/amphitheatre/valkey:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  livekit:
+    image: ${IMAGE_AMPHITHEATRE_LIVEKIT:-livekit/livekit-server:v1.13.11}
+    container_name: amphitheatre-livekit
+    restart: unless-stopped
+    init: true
+    depends_on:
+      valkey:
+        condition: service_healthy
+    # --node-ip is the address LiveKit advertises for WebRTC media (rtc.node_ip). Docker would otherwise advertise
+    # the container's private address, which phones and other computers on the LAN cannot reach.
+    command: ["--config", "/etc/livekit.yaml", "--node-ip", "${AMPHITHEATRE_NODE_IP:-${AMPHITHEATRE_BIND_IP:-127.0.0.1}}"]
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-amphitheatre}: ${LIVEKIT_API_SECRET:?Run ./homelab bootstrap to generate LIVEKIT_API_SECRET}"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "${AMPHITHEATRE_BIND_IP:-127.0.0.1}:7880:7880/tcp"
+      - "${AMPHITHEATRE_BIND_IP:-127.0.0.1}:7881:7881/tcp"
+      - "${AMPHITHEATRE_BIND_IP:-127.0.0.1}:7882:7882/udp"
+    ulimits:
+      nofile:
+        soft: 65535
+        hard: 65535
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:7880/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s

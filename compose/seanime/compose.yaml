@@ -1,0 +1,32 @@
+services:
+  seanime:
+    # Unofficial community image (the Seanime project publishes no Docker image). It builds the upstream
+    # source, bundles a checksum-verified Jellyfin FFmpeg and drops privileges to PUID/PGID.
+    # Pin it with ./homelab lock, or set IMAGE_SEANIME to another image of your choice.
+    image: ${IMAGE_SEANIME:-ethxn/seanime:latest}
+    container_name: seanime
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      # Listen on all container interfaces so Docker's port mapping works; the host side is loopback by default.
+      SEANIME_SERVER_HOST: 0.0.0.0
+    volumes:
+      - ../../appdata/seanime:/config
+      # Same paths as Sonarr, Radarr and qBittorrent, so torrent paths match without remapping.
+      # Read-only by default: Seanime can scan and play but never change your files. See SEANIME_LIBRARY_MODE.
+      - ../../data/media/anime:/data/media/anime:${SEANIME_LIBRARY_MODE:-ro}
+      - ../../data/downloads:/data/downloads:${SEANIME_LIBRARY_MODE:-ro}
+    ports:
+      - "${HOST_BIND_IP:-127.0.0.1}:${SEANIME_PORT:-43211}:43211"
+    # The image has its own health check. downloads lets Seanime reach qBittorrent at http://gluetun:8080.
+    networks: [default, downloads, observability]
+
+networks:
+  downloads:
+    external: true
+    name: downloads
+  observability:
+    external: true
+    name: observability

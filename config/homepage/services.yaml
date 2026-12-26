@@ -1,0 +1,132 @@
+# SERVER-IP is replaced by ./homelab install (or edit appdata/homepage/config/services.yaml by hand).
+# Tiles for projects you did not deploy simply stay unused.
+- Media:
+    - Jellyfin:
+        href: http://SERVER-IP:8096
+        description: Media streaming
+        icon: jellyfin.png
+    - Seerr:
+        href: http://SERVER-IP:5055
+        description: Media requests
+        icon: mdi-movie-search
+    - Shoko:
+        href: http://SERVER-IP:8111
+        description: Anime metadata management
+        icon: mdi-animation-play
+    - Tube Archivist:
+        href: http://SERVER-IP:8000
+        description: YouTube archive
+        icon: mdi-youtube
+    - Seanime:
+        href: http://SERVER-IP:43211
+        description: Anime server and AniList manager
+        icon: mdi-play-circle
+    - Silo:
+        href: http://SERVER-IP:8092
+        description: Films, series, audiobooks, ebooks and manga
+        icon: mdi-movie-open
+- Automation:
+    - Sonarr:
+        href: http://SERVER-IP:8989
+        description: TV series
+        icon: sonarr.png
+    - Radarr:
+        href: http://SERVER-IP:7878
+        description: Movies
+        icon: radarr.png
+    - Prowlarr:
+        href: http://SERVER-IP:9696
+        description: Indexers
+        icon: prowlarr.png
+    - Bazarr:
+        href: http://SERVER-IP:6767
+        description: Subtitles
+        icon: bazarr.png
+    - qBittorrent:
+        href: http://SERVER-IP:8080
+        description: Downloads (through the VPN)
+        icon: qbittorrent.png
+    - Tdarr:
+        href: http://SERVER-IP:8265
+        description: Media health and transcoding
+        icon: tdarr.png
+- Tracking:
+    - Yamtrack:
+        href: http://SERVER-IP:8002
+        description: Anime, manga, movie, show, game and book tracker
+        icon: mdi-playlist-check
+    - Maloja:
+        href: http://SERVER-IP:42010
+        description: Music scrobble database
+        icon: mdi-music-note
+    - Multi-Scrobbler:
+        href: http://SERVER-IP:9078
+        description: Scrobbles Jellyfin and others to Maloja
+        icon: mdi-music-circle
+- Personal:
+    - Kavita:
+        href: http://SERVER-IP:5000
+        description: Manga, comics and ebooks
+        icon: kavita.png
+    - Immich:
+        href: http://SERVER-IP:2283
+        description: Photo and video library
+        icon: immich.png
+    - Vaultwarden:
+        href: https://VAULTWARDEN-URL
+        description: Password manager (needs HTTPS)
+        icon: vaultwarden.png
+    - Pingvin Share X:
+        href: http://SERVER-IP:3000
+        description: Temporary file sharing
+        icon: mdi-share-variant
+    - Copyparty:
+        href: http://SERVER-IP:3923
+        description: Web file server
+        icon: mdi-folder-network
+- Community:
+    - VoceChat:
+        href: http://SERVER-IP:3004
+        description: Private chat
+        icon: mdi-chat
+    - Amphitheatre:
+        href: http://SERVER-IP:3005
+        description: Movie-night rooms
+        icon: mdi-theater
+    - Homebrewery:
+        href: http://SERVER-IP:8001
+        description: D&D document editor
+        icon: mdi-book-open-page-variant
+- Operations:
+    - Dockge:
+        href: http://SERVER-IP:5001
+        description: Docker Compose manager
+        icon: mdi-docker
+    - Uptime Kuma:
+        href: http://SERVER-IP:3002
+        description: Service availability
+        icon: uptime-kuma.png
+    - Grafana:
+        href: http://SERVER-IP:3003
+        description: Metrics dashboards
+        icon: grafana.png
+    - Dozzle:
+        href: http://SERVER-IP:8084
+        description: Live container logs
+        icon: mdi-text-box-search-outline
+    - Beszel:
+        href: http://SERVER-IP:8090
+        description: Host and container statistics
+        icon: mdi-chart-line
+    - Prometheus:
+        href: http://SERVER-IP:9090
+        description: Metrics store
+        icon: prometheus.png
+    - n8n:
+        href: http://SERVER-IP:5678
+        description: Workflow automation
+        icon: n8n.png
+    - ntfy:
+        href: http://SERVER-IP:8088
+        description: Notifications
+        icon: ntfy.png
