@@ -1,0 +1,36 @@
+# Yamtrack
+
+> Media tracker. Part of the **Yamtrack: track what you watch, read and play** project.
+
+| | |
+|---|---|
+| **App** | Yamtrack |
+| **Container** | `yamtrack` |
+| **Project** | [`yamtrack`](../info.md): Yamtrack |
+| **Start it** | `./homelab up yamtrack` (starts the whole project) |
+| **Settings** | `compose/yamtrack/.env`, created by `./homelab bootstrap` |
+
+Addresses below use `127.0.0.1`, which means this machine only. To reach an app from other devices, set `HOST_BIND_IP` in `compose/yamtrack/.env` to the server's LAN IP and start the project again.
+
+<!-- app -->
+Yamtrack is a self-hosted media tracker. Keep lists of what you have watched, read or played, with ratings, progress and statistics, and import your history from services such as MyAnimeList, AniList and Trakt.
+
+- **In this kit:** Sign-ups are open until you create your own account; then set `YAMTRACK_REGISTRATION=false`. Jellyfin can send webhooks to it over the shared `media` network (`http://yamtrack:8000/webhook/jellyfin/<token>`).
+- **Open it:** <http://127.0.0.1:8002>
+- **Your data:** `appdata/yamtrack/db/` holds the SQLite database.
+- **Learn more:** [github.com/FuzzyGrim/Yamtrack](https://github.com/FuzzyGrim/Yamtrack)
+<!-- /app -->
+
+## Other apps in this project
+
+- [Redis](../redis/info.md): supporting service
+
+## Good to know
+
+- Provider keys (`TMDB_API`, `MAL_API`, ...) are optional; add them to `compose/yamtrack/.env` only if you want your own.
+
+## More
+
+- [Project overview](../info.md): every app in this project.
+- [README](../../../README.md): how to install and run the whole kit.
+- [docs/MUSIC-TRACKING-ANIME.md](../../../docs/MUSIC-TRACKING-ANIME.md)

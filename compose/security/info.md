@@ -11,15 +11,19 @@
 
 Addresses below use `127.0.0.1`, which means this machine only. To reach an app from other devices, set `HOST_BIND_IP` in `compose/security/.env` to the server's LAN IP and start the project again.
 
-## Vaultwarden
-*Password manager* · container `vaultwarden`
+Every app below also has its own page, in a folder next to this file (those folders hold documentation only).
 
+## Vaultwarden
+*Password manager* · container `vaultwarden` · [own page](vaultwarden/info.md)
+
+<!-- app -->
 Vaultwarden is a lightweight, self-hosted server that is compatible with the Bitwarden apps and browser extensions. Passwords, notes and cards are stored encrypted on your server.
 
 - **In this kit:** Sign-ups and invitations are off by default (`SIGNUPS_ALLOWED=false`): switch sign-ups on just long enough to create your account, then off again. The admin page stays disabled unless you set `ADMIN_TOKEN`. Bitwarden's apps and browsers require HTTPS, so reach it through a reverse proxy or Tailscale (`docs/REMOTE-ACCESS.md`).
 - **Open it:** <http://127.0.0.1:8085>
 - **Your data:** `appdata/vaultwarden/` holds your encrypted vault. It is part of the backup: make sure backups work (`docs/BACKUPS.md`).
 - **Learn more:** [github.com/dani-garcia/vaultwarden](https://github.com/dani-garcia/vaultwarden)
+<!-- /app -->
 
 ## Good to know
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.0 — a page for every app
+
+### Added
+- `compose/<project>/<app>/info.md` for every app and supporting container (45 pages, for example `compose/media/jellyfin/info.md`). Each page stands on its own: what the app is, why it is in the kit, where to open it, where its data lives, a link to the upstream project, how to start it, and links to the other apps in the same project. The whole project files (`compose/<project>/info.md`) are kept and now link to each app's page.
+- `tests/test_app_info_files.py`: every container has exactly one page, the app folders hold documentation only, a page's text is identical to its section of the whole project file (so the two cannot drift), every page links to its project and siblings, relative links resolve, and the addresses and ports on a page are that app's own (including the ports of a container whose network it shares, such as qBittorrent behind Gluetun).
+
+### Changed
+- The shared text no longer says "above" or "below", so a page reads correctly on its own.
+
 ## 2.5.0 — an info.md for every project
 
 ### Added

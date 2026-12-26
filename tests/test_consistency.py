@@ -142,7 +142,7 @@ class DocumentationTests(unittest.TestCase):
         cli = (ROOT / 'homelab').read_text()
         known = {name for group in re.findall(r'^  ([A-Za-z|-]+)\)', cli, re.M) for name in group.split('|')}
         sources = [ROOT / 'README.md', ROOT / 'CHANGELOG.md', ROOT / 'config/homepage/services.yaml']
-        sources += list((ROOT / 'docs').glob('*.md')) + list((ROOT / 'compose').glob('*/info.md')) + [p for p in (ROOT / 'scripts').iterdir() if p.is_file()]
+        sources += list((ROOT / 'docs').glob('*.md')) + list((ROOT / 'compose').glob('*/info.md')) + list((ROOT / 'compose').glob('*/*/info.md')) + [p for p in (ROOT / 'scripts').iterdir() if p.is_file()]
         for path in sources:
             for command in re.findall(r'\./homelab ([a-z][a-z-]*)', path.read_text()):
                 self.assertIn(command, known, f'{path.relative_to(ROOT)} mentions "./homelab {command}", which does not exist')

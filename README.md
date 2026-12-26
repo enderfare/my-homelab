@@ -32,6 +32,8 @@ A modular, Linux-first Docker Compose homelab repository for media, anime, books
 | [`amphitheatre`](compose/amphitheatre/info.md) | Amphitheatre, LiveKit, Valkey | Temporary movie-night rooms with text, voice, camera and screen sharing; LAN-first template |
 | [`homebrewery`](compose/homebrewery/info.md) | Homebrewery, MongoDB | Self-hosted D&D homebrew editor; source is fetched at a pinned upstream commit and built locally |
 
+Each project folder has an `info.md` that explains, in plain language, what every app in it is. Every app (and every supporting container such as a database) also has its own page in a folder of its own, for example `compose/media/jellyfin/info.md`. Those app folders hold documentation only, and their text is identical to the matching section of the project file.
+
 Shokofin is a **Jellyfin plugin**, not a separate container. VoceChat and Amphitheatre are separate chat options: VoceChat is persistent, while Amphitheatre is designed around temporary hangout rooms. Homebrewery is independent of the media and chat services. Optional additions such as Nextcloud, Paperless-ngx, Ollama and Home Assistant are catalogued in `docs/SERVICE-CATALOG.md` but are not installed by default.
 
 ## Quick start

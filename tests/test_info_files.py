@@ -98,13 +98,15 @@ class InfoFileTests(unittest.TestCase):
             for title, body in apps:
                 self.assertIn('**In this kit:**', body, f'{project}/{title}')
                 self.assertRegex(body, r'\*\*Learn more:\*\* \[[^\]]+\]\(https://', f'{project}/{title}: needs a link to the upstream project')
-                description = body.strip().split('\n\n')[1]
+                description = re.sub(r'<!--.*?-->', '', body).strip().split('\n\n')[1].strip()
                 self.assertGreater(len(description), 80, f'{project}/{title}: description is too short')
 
     def test_links_inside_the_repository_resolve(self):
         for project in projects():
             folder = ROOT / 'compose' / project
-            for target in re.findall(r'\]\(((?:\.\./|README)[^)#]*)\)', info(project)):
+            for target in re.findall(r'\]\(([^)\s#]+)\)', info(project)):
+                if target.startswith(('http://', 'https://', 'mailto:')):
+                    continue
                 self.assertTrue((folder / target).resolve().exists(), f'{project}: broken link {target}')
 
     def test_readme_links_every_info_file(self):
